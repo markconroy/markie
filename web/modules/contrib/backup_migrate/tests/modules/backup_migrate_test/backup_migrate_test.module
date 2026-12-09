@@ -1,0 +1,18 @@
+<?php
+
+/**
+ * @file
+ * Hook implementations for the Backup and Migrate test module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\backup_migrate\Core\Main\BackupMigrateInterface;
+use Drupal\backup_migrate_test\TablePrefixFilter;
+
+/**
+ * Implements hook_backup_migrate_service_object_alter().
+ */
+function backup_migrate_test_backup_migrate_service_object_alter(BackupMigrateInterface &$bam, $options = []): void {
+  $bam->plugins()->add('test_table_prefix', new TablePrefixFilter(\Drupal::database()->getPrefix()));
+}

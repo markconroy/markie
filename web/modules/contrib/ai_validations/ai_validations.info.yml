@@ -9,7 +9,7 @@ dependencies:
   - field_validation:field_validation
   - drupal:image
 
-# Information added by Drupal.org packaging script on 2026-11-19
-version: '1.4.1'
+# Information added by Drupal.org packaging script on 2026-12-08
+version: '1.4.2'
 project: 'ai_validations'
-datestamp: 1795081587
+datestamp: 1796720135

@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides the numeric field validation rule.
- *
- * @FieldValidationRule(
- *   id = "numeric_field_validation_rule",
- *   label = @Translation("Numeric"),
- *   description = @Translation("Verifies that user-entered values are numeric, with the option to specify min/max/step.")
- * )
  */
+#[FieldValidationRule(
+  id: 'numeric_field_validation_rule',
+  label: new TranslatableMarkup('Numeric'),
+  description: new TranslatableMarkup('Verifies that user-entered values are numeric, with the option to specify min/max/step.'),
+)]
 class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'min' => NULL,
       'max' => NULL,
@@ -48,7 +49,7 @@ class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['min'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Minimum value'),
@@ -121,7 +122,7 @@ class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
           $settings['step'] = $this->tokenService->replace($settings['step'], $token_data);
           $step = $settings['step'];
           // The logic code was copied from Drupal 8 core.
-          if ($step > 0 && !$this->valid_number_step($value, $step, $offset)) {
+          if ($step > 0 && !$this->validNumberStep($value, $step, $offset)) {
             $flag = FALSE;
           }
         }
@@ -140,11 +141,11 @@ class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
    *
    * This is based on the number/range verification methods of webkit.
    *
-   * @param $value
+   * @param float|int $value
    *   The value that needs to be checked.
-   * @param $step
+   * @param float|int $step
    *   The step scale factor. Must be positive.
-   * @param $offset
+   * @param float $offset
    *   (optional) An offset, to which the difference must be a multiple of the
    *   given step.
    *
@@ -153,8 +154,8 @@ class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
    *
    * @see http://opensource.apple.com/source/WebCore/WebCore-1298/html/NumberInputType.cpp
    */
-  public function valid_number_step($value, $step, $offset = 0.0) {
-    $double_value = (double) abs($value - $offset);
+  public function validNumberStep($value, $step, $offset = 0.0) {
+    $double_value = (float) abs($value - $offset);
 
     // The fractional part of a double has 53 bits.
     // The greatest number that could
@@ -172,14 +173,14 @@ class NumericFieldValidationRule extends ConfigurableFieldValidationRuleBase {
     }
 
     // Now compute that remainder of a division by $step.
-    $remainder = (double) abs($double_value - $step * round($double_value / $step));
+    $remainder = (float) abs($double_value - $step * round($double_value / $step));
 
     // $remainder is a double precision floating point number.
     // Remainders that can't be represented with single precision
     // floats are acceptable. The fractional part of a float has 24 bits.
     // That means remainders smaller than
     // $step * 2^-24 are acceptable.
-    $computed_acceptable_error = (double) ($step / pow(2.0, 24));
+    $computed_acceptable_error = (float) ($step / pow(2.0, 24));
 
     return $computed_acceptable_error >= $remainder || $remainder >= ($step - $computed_acceptable_error);
   }

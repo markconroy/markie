@@ -13,6 +13,9 @@ abstract class ConstraintFieldValidationRuleBase extends ConfigurableFieldValida
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The default plugin configuration.
    */
   public function defaultConfiguration() {
     return [
@@ -22,6 +25,9 @@ abstract class ConstraintFieldValidationRuleBase extends ConfigurableFieldValida
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The configuration form structure.
    */
   public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
     $validateModes = [
@@ -53,6 +59,7 @@ abstract class ConstraintFieldValidationRuleBase extends ConfigurableFieldValida
    * Get the constraint options.
    *
    * @return array
+   *   The constraint options.
    */
   public function getConstraintOptions(): array {
     $constraintOptions = $this->configuration;
@@ -74,6 +81,7 @@ abstract class ConstraintFieldValidationRuleBase extends ConfigurableFieldValida
    * Get the constraint options which replaced with token.
    *
    * @return array
+   *   The constraint options with tokens replaced.
    */
   public function getReplacedConstraintOptions(array $params): array {
     $constraintOptions = $this->getConstraintOptions();
@@ -93,13 +101,29 @@ abstract class ConstraintFieldValidationRuleBase extends ConfigurableFieldValida
    * Get the constraint name.
    *
    * @return string
+   *   The constraint name.
    */
   abstract public function getConstraintName(): string;
+
+  /**
+   * Gets the field level constraint to use in "direct" mode, if any.
+   *
+   * Core does not validate the properties of an empty field item, so a
+   * property constraint that checks for an empty value never runs in "direct"
+   * mode. Such rules return a field level constraint here instead.
+   *
+   * @return string|null
+   *   The constraint plugin ID, or NULL to use getConstraintName().
+   */
+  public function getDirectFieldConstraintName(): ?string {
+    return NULL;
+  }
 
   /**
    * Check if it is a property constraint.
    *
    * @return bool
+   *   TRUE if it is a property constraint, FALSE otherwise.
    */
   abstract public function isPropertyConstraint(): bool;
 

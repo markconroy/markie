@@ -49,12 +49,87 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
   use ChatTrait;
 
   /**
+   * Documented reasoning effort values, keyed by model ID prefix.
+   *
+   * The longest matching prefix applies. A reasoning model that matches no
+   * prefix gets self::DEFAULT_REASONING_EFFORTS.
+   *
+   * @see https://developers.openai.com/api/docs/models
+   * @see https://developers.openai.com/api/docs/guides/reasoning
+   */
+  protected const REASONING_EFFORTS = [
+    'o1' => ['minimal', 'low', 'medium', 'high'],
+    'o3' => ['minimal', 'low', 'medium', 'high'],
+    'o4' => ['minimal', 'low', 'medium', 'high'],
+    'gpt-5' => ['minimal', 'low', 'medium', 'high'],
+    'gpt-5-pro' => ['high'],
+    'gpt-5.1' => ['none', 'low', 'medium', 'high'],
+    'gpt-5.2' => ['none', 'low', 'medium', 'high', 'xhigh'],
+    'gpt-5.2-pro' => ['medium', 'high', 'xhigh'],
+    'gpt-5.3-codex' => ['low', 'medium', 'high', 'xhigh'],
+    'gpt-5.4' => ['none', 'low', 'medium', 'high', 'xhigh'],
+    'gpt-5.4-pro' => ['medium', 'high', 'xhigh'],
+    'gpt-5.5' => ['none', 'low', 'medium', 'high', 'xhigh'],
+    'gpt-5.5-pro' => ['medium', 'high', 'xhigh'],
+    'gpt-5.6' => ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
+    'gpt-6' => ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
+    'gpt-6-astra' => ['low', 'medium', 'high', 'xhigh', 'max'],
+    'gpt-6.1-sol' => ['low', 'medium', 'high', 'xhigh', 'max'],
+    'gpt-6.2' => ['low', 'medium', 'high', 'xhigh', 'max'],
+  ];
+
+  /**
+   * Reasoning effort values for reasoning models without their own entry.
+   */
+  protected const DEFAULT_REASONING_EFFORTS = ['low', 'medium', 'high'];
+
+  /**
+   * Maximum output tokens per model, keyed by model ID prefix.
+   *
+   * The longest matching prefix applies. Other models keep the 4096 declared
+   * in definitions/api_defaults.yml.
+   *
+   * @see https://developers.openai.com/api/docs/models
+   */
+  protected const MAX_OUTPUT_TOKENS = [
+    'gpt-4o' => 16384,
+    'chatgpt-4o' => 16384,
+    'gpt-4.1' => 32768,
+    'o1' => 100000,
+    'o1-mini' => 65536,
+    'o3' => 100000,
+    'o4-mini' => 100000,
+    'gpt-5' => 128000,
+    'gpt-5-chat' => 16384,
+    'gpt-6' => 128000,
+  ];
+
+  /**
    * The image mime types the image endpoints may return, with file extension.
    */
   protected const ALLOWED_IMAGE_MIME_TYPES = [
     'image/png' => 'png',
     'image/jpeg' => 'jpeg',
     'image/webp' => 'webp',
+  ];
+
+  /**
+   * The default model candidates for each operation type, best first.
+   *
+   * Setup picks the first candidate that the API key can list, because some
+   * models, such as gpt-image-1, need a verified organization.
+   */
+  protected const DEFAULT_MODEL_CANDIDATES = [
+    'chat' => ['gpt-5.4', 'gpt-5.2', 'gpt-5.1', 'gpt-5', 'gpt-4.1'],
+    'chat_with_image_vision' => ['gpt-5.4', 'gpt-5.2', 'gpt-5.1', 'gpt-5', 'gpt-4.1'],
+    'chat_with_complex_json' => ['gpt-5.4', 'gpt-5.2', 'gpt-5.1', 'gpt-5', 'gpt-4.1'],
+    'chat_with_tools' => ['gpt-5.4', 'gpt-5.2', 'gpt-5.1', 'gpt-5', 'gpt-4.1'],
+    'chat_with_structured_response' => ['gpt-5.4', 'gpt-5.2', 'gpt-5.1', 'gpt-5', 'gpt-4.1'],
+    'text_to_image' => ['gpt-image-1', 'gpt-image-1.5', 'gpt-image-1-mini'],
+    'embeddings' => ['text-embedding-3-small', 'text-embedding-3-large'],
+    'moderation' => ['omni-moderation-latest'],
+    'text_to_speech' => ['tts-1-hd', 'tts-1'],
+    'speech_to_text' => ['whisper-1'],
   ];
 
   /**
@@ -120,8 +195,8 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
     if (preg_match('/gpt-3.5-turbo/', $model_id)) {
       $generalConfig['max_tokens']['default'] = 2048;
     }
-    // Do this change for o1, o3, o4 and gpt-5 models.
-    if (str_starts_with($model_id, 'gpt-5') || str_starts_with($model_id, 'o1') || str_starts_with($model_id, 'o3') || str_starts_with($model_id, 'o4')) {
+    // Do this change for reasoning models (o-series, GPT-5 and later).
+    if ($this->isReasoningModel($model_id)) {
       if (array_key_exists('max_tokens', $generalConfig)) {
         $generalConfig['max_completion_tokens'] = $generalConfig['max_tokens'];
         unset($generalConfig['max_tokens']);
@@ -130,6 +205,17 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
       foreach (['frequency_penalty', 'top_p', 'presence_penalty', 'temperature'] as $config) {
         if (isset($generalConfig[$config])) {
           unset($generalConfig[$config]);
+        }
+      }
+    }
+    // Models with a documented output limit above the shared 4096. On the
+    // Chat Completions API the limit is max_tokens, or max_completion_tokens
+    // for reasoning models.
+    $limit = $this->maxOutputTokens($model_id);
+    if ($limit !== NULL) {
+      foreach (['max_tokens', 'max_completion_tokens'] as $key) {
+        if (isset($generalConfig[$key]['constraints'])) {
+          $generalConfig[$key]['constraints']['max'] = $limit;
         }
       }
     }
@@ -155,14 +241,6 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
           'high',
         ],
       ];
-      $generalConfig['size']['default'] = '1024x1024';
-      $generalConfig['size']['constraints']['options'] = [
-        '1024x1024',
-        '1024x1536',
-        '1536x1024',
-        '1024x1792',
-        '1792x1024',
-      ];
       // GPT Image 1 uses output_format instead of response_format.
       $generalConfig['output_format'] = [
         'label' => 'Output Format',
@@ -182,34 +260,36 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
       unset($generalConfig['response_format']);
     }
 
+    // Image sizes depend on the model, so only offer the ones it accepts.
+    $image_sizes = $this->getImageSizes($model_id);
+    if ($image_sizes && (isset($generalConfig['size']) || strpos($model_id, 'gpt-image') === 0)) {
+      $generalConfig['size']['default'] = '1024x1024';
+      $generalConfig['size']['constraints']['options'] = $image_sizes;
+    }
+
     if ($model_id == 'text-embedding-3-large') {
       $generalConfig['dimensions']['default'] = 3072;
     }
 
     // @todo move this to an object once supported.
     if ($this->isReasoningModel($model_id)) {
+      $efforts = $this->getReasoningEfforts($model_id);
 
       // See https://platform.openai.com/docs/api-reference/chat/create#chat_create-reasoning_effort.
       $generalConfig['reasoning_effort'] = [
         'type' => 'select',
         'label' => 'Reasoning Effort',
         'description' => 'Constrains effort on reasoning for reasoning models.',
-        'default' => 'medium',
+        'default' => in_array('medium', $efforts, TRUE) ? 'medium' : reset($efforts),
         'required' => TRUE,
         'constraints' => [
-          'options' => [
-            'none',
-            'minimal',
-            'low',
-            'medium',
-            'high',
-            'xhigh',
-          ],
+          'options' => $efforts,
         ],
       ];
 
-      // If the model is 5.6 based, we need to set none as default.
-      if (str_starts_with($model_id, 'gpt-5.6') || str_starts_with($model_id, 'o4')) {
+      // If the model is 5.6 based, we need to set none as default. Only for
+      // models that accept "none".
+      if ((str_starts_with($model_id, 'gpt-5.6') || str_starts_with($model_id, 'o4')) && in_array('none', $efforts, TRUE)) {
         $generalConfig['reasoning_effort']['default'] = 'none';
       }
 
@@ -352,8 +432,11 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
     ] + $this->configuration;
     // If we want to add tools to the input.
     if (is_object($input) && method_exists($input, 'getChatTools') && $input->getChatTools()) {
-      // Turn off reasoning mode if tools are used.
-      if (!empty($payload['reasoning_effort'])) {
+      // Turn off reasoning mode if tools are used: on the Chat Completions API
+      // the newer models only take tools without reasoning. Models that do not
+      // accept "none" (gpt-5, gpt-5-mini, gpt-5-nano and the o-series) take
+      // tools with reasoning, and refuse "none", so they keep their effort.
+      if (!empty($payload['reasoning_effort']) && in_array('none', $this->getReasoningEfforts($model_id), TRUE)) {
         $payload['reasoning_effort'] = 'none';
       }
       $payload['tools'] = $input->getChatTools()->renderToolsArray();
@@ -455,7 +538,7 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
       'input' => $input,
     ] + $this->configuration;
     $response = $this->client->moderations()->create($payload)->toArray();
-    $normalized = new ModerationResponse($response['results'][0]['flagged'], $response['results'][0]['category_scores']);
+    $normalized = new ModerationResponse($response['results'][0]['flagged'], $response['results'][0]['categories']);
     return new ModerationOutput($normalized, $response, []);
   }
 
@@ -668,22 +751,34 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
 
   /**
    * {@inheritdoc}
+   *
+   * Each default model is the first candidate in DEFAULT_MODEL_CANDIDATES that
+   * the API key can list. An operation type with no listed candidate is left
+   * out of 'default_models' and named in 'unavailable_default_models', so no
+   * default is set that the key cannot use. When the models cannot be listed,
+   * for example because no key is saved yet, the first candidates are used.
    */
   public function getSetupData(): array {
+    $listed = $this->getListedModelIds();
+    $default_models = [];
+    $unavailable = [];
+    foreach (static::DEFAULT_MODEL_CANDIDATES as $operation_type => $candidates) {
+      if ($listed === NULL) {
+        $default_models[$operation_type] = reset($candidates);
+        continue;
+      }
+      $available = array_values(array_intersect($candidates, $listed));
+      if ($available) {
+        $default_models[$operation_type] = $available[0];
+      }
+      else {
+        $unavailable[$operation_type] = $candidates;
+      }
+    }
     return [
       'key_config_name' => 'api_key',
-      'default_models' => [
-        'chat' => 'gpt-5.4',
-        'chat_with_image_vision' => 'gpt-5.4',
-        'chat_with_complex_json' => 'gpt-5.4',
-        'chat_with_tools' => 'gpt-5.4',
-        'chat_with_structured_response' => 'gpt-5.4',
-        'text_to_image' => 'gpt-image-1',
-        'embeddings' => 'text-embedding-3-small',
-        'moderation' => 'omni-moderation-latest',
-        'text_to_speech' => 'tts-1-hd',
-        'speech_to_text' => 'whisper-1',
-      ],
+      'default_models' => $default_models,
+      'unavailable_default_models' => $unavailable,
     ];
   }
 
@@ -693,6 +788,75 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
   public function postSetup(): void {
     // Throw an error on installation with rate limit.
     $this->openAiHelper->testRateLimit($this->loadApiKey());
+    $this->replaceUnavailableDefaults();
+  }
+
+  /**
+   * Lists the IDs of the models the API key can use.
+   *
+   * @return string[]|null
+   *   The model IDs, or NULL when the models could not be listed.
+   */
+  protected function getListedModelIds(): ?array {
+    try {
+      // Without a saved key, as in setup from a recipe, don't send a request.
+      if (empty($this->apiKey)) {
+        $this->loadApiKey();
+      }
+      $list = $this->getClient()->models()->list()->toArray();
+    }
+    catch (\Exception $e) {
+      return NULL;
+    }
+    $ids = array_column($list['data'] ?? [], 'id');
+    return $ids ?: NULL;
+  }
+
+  /**
+   * Replaces OpenAI defaults set at setup that the API key cannot list.
+   *
+   * Setup from a recipe asks for the setup data before the key is saved, so
+   * it gets the first candidates without checking them. Once the key works,
+   * this replaces each such default with the first candidate the key can
+   * list, or removes it when there is none. Only defaults that are one of the
+   * candidates are changed, so a model chosen by hand is never touched.
+   */
+  protected function replaceUnavailableDefaults(): void {
+    $listed = $this->getListedModelIds();
+    if ($listed === NULL) {
+      return;
+    }
+    $config = $this->configFactory->getEditable('ai.settings');
+    $defaults = $config->get('default_providers') ?? [];
+    $changed = FALSE;
+    foreach (static::DEFAULT_MODEL_CANDIDATES as $operation_type => $candidates) {
+      $default = $defaults[$operation_type] ?? [];
+      if (($default['provider_id'] ?? NULL) !== $this->getPluginId()
+        || !in_array($default['model_id'] ?? NULL, $candidates, TRUE)
+        || in_array($default['model_id'], $listed, TRUE)) {
+        continue;
+      }
+      $available = array_values(array_intersect($candidates, $listed));
+      if ($available) {
+        $defaults[$operation_type]['model_id'] = $available[0];
+        $this->logger?->notice('The default @operation_type model @old is not available to the OpenAI API key, so @new is used instead.', [
+          '@operation_type' => $operation_type,
+          '@old' => $default['model_id'],
+          '@new' => $available[0],
+        ]);
+      }
+      else {
+        unset($defaults[$operation_type]);
+        $this->logger?->warning('No default @operation_type model was set, because none of @models is available to the OpenAI API key.', [
+          '@operation_type' => $operation_type,
+          '@models' => implode(', ', $candidates),
+        ]);
+      }
+      $changed = TRUE;
+    }
+    if ($changed) {
+      $config->set('default_providers', $defaults)->save();
+    }
   }
 
   /**
@@ -725,7 +889,7 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
       return;
     }
     $payload = [
-      'model' => 'omni-moderation-latest',
+      'model' => $this->getModerationModelId(),
       'input' => $prompt,
     ] + $this->configuration;
     try {
@@ -751,6 +915,21 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
     if (!empty($response['results'][0]['flagged'])) {
       throw new AiUnsafePromptException('The prompt was flagged by the moderation model.');
     }
+  }
+
+  /**
+   * Gets the model for the moderation run before the normal call.
+   *
+   * @return string
+   *   The default moderation model if OpenAI is the default moderation
+   *   provider, otherwise omni-moderation-latest.
+   */
+  protected function getModerationModelId(): string {
+    $default = $this->configFactory->get('ai.settings')->get('default_providers.moderation');
+    if (empty($default['model_id']) || ($default['provider_id'] ?? NULL) !== $this->getPluginId()) {
+      return 'omni-moderation-latest';
+    }
+    return $default['model_id'];
   }
 
   /**
@@ -789,6 +968,13 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
         case 'chat':
           // Include all GPT models for chat operations.
           if (!preg_match('/^(gpt|o1|o3|o4)/i', $model['id'])) {
+            continue 2;
+          }
+          // Leave out the GPT families that cannot chat: image generation,
+          // speech, transcription, realtime and audio models. This is an
+          // exclusion list, so new chat models still show up without a code
+          // change.
+          if (preg_match('/-(image|tts|transcribe|realtime|audio|live)(-|$)/i', $model['id'])) {
             continue 2;
           }
           break;
@@ -857,7 +1043,9 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
     }
 
     if ($operation_type == 'moderation') {
-      $models['text-moderation-latest'] = 'text-moderation-latest';
+      // Always offer the default moderation model. The legacy
+      // text-moderation-* models are retired, so they are only listed when
+      // the API itself returns them.
       $models['omni-moderation-latest'] = 'omni-moderation-latest';
     }
 
@@ -895,6 +1083,34 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
   }
 
   /**
+   * Gets the image sizes an image model accepts.
+   *
+   * @param string $model_id
+   *   The model ID.
+   *
+   * @return string[]
+   *   The sizes, or an empty array if the model is not a known image model.
+   */
+  protected function getImageSizes(string $model_id): array {
+    // GPT Image 1 models (gpt-image-1, gpt-image-1-mini, gpt-image-1.5) only
+    // take three sizes and "auto". OpenAI refuses 1792x1024 and 1024x1792.
+    if (preg_match('/^gpt-image-1(?!\d)/', $model_id)) {
+      return ['1024x1024', '1024x1536', '1536x1024', 'auto'];
+    }
+    // Later GPT Image models take any size whose sides are multiples of 16.
+    if (strpos($model_id, 'gpt-image') === 0) {
+      return ['1024x1024', '1024x1536', '1536x1024', '1024x1792', '1792x1024', 'auto'];
+    }
+    if (strpos($model_id, 'dall-e-3') === 0) {
+      return ['1024x1024', '1024x1792', '1792x1024'];
+    }
+    if (strpos($model_id, 'dall-e-2') === 0) {
+      return ['256x256', '512x512', '1024x1024'];
+    }
+    return [];
+  }
+
+  /**
    * Heuristic to determine if a model is a reasoning model.
    *
    * Reasoning models have different token usage breakdowns and settings.
@@ -907,15 +1123,54 @@ class OpenAiProvider extends OpenAiBasedProviderClientBase {
    */
   protected function isReasoningModel(string $modelId): bool {
     $id = strtolower($modelId);
-    // All gpt-5 variants (base, dated, mini, nano, chat-latest, etc.)
-    if (str_starts_with($id, 'gpt-5')) {
-      return TRUE;
-    }
-    // All o-series models (o1, o2, o3, etc. including -mini variants)
+    // All o-series models (o1, o3, etc. including -mini variants).
     if (preg_match('/^o\d/', $id)) {
       return TRUE;
     }
-    return FALSE;
+    // All models from GPT-5 on (base, dated, mini, nano, etc.).
+    return preg_match('/^gpt-(\d+)/', $id, $matches) && (int) $matches[1] >= 5;
+  }
+
+  /**
+   * Gets the reasoning effort values that a reasoning model accepts.
+   *
+   * @param string $modelId
+   *   The model ID.
+   *
+   * @return string[]
+   *   The effort values of the longest matching prefix in
+   *   self::REASONING_EFFORTS, or self::DEFAULT_REASONING_EFFORTS.
+   */
+  protected function getReasoningEfforts(string $modelId): array {
+    $id = strtolower($modelId);
+    $match = '';
+    foreach (array_keys(static::REASONING_EFFORTS) as $prefix) {
+      if (str_starts_with($id, $prefix) && strlen($prefix) > strlen($match)) {
+        $match = $prefix;
+      }
+    }
+    return static::REASONING_EFFORTS[$match] ?? static::DEFAULT_REASONING_EFFORTS;
+  }
+
+  /**
+   * The documented output limit of a model.
+   *
+   * @param string $modelId
+   *   The model ID.
+   *
+   * @return int|null
+   *   The limit of the longest matching prefix in self::MAX_OUTPUT_TOKENS, or
+   *   NULL when the model is not listed.
+   */
+  protected function maxOutputTokens(string $modelId): ?int {
+    $id = strtolower($modelId);
+    $match = NULL;
+    foreach (array_keys(self::MAX_OUTPUT_TOKENS) as $prefix) {
+      if (str_starts_with($id, $prefix) && strlen($prefix) > strlen($match ?? '')) {
+        $match = $prefix;
+      }
+    }
+    return $match === NULL ? NULL : self::MAX_OUTPUT_TOKENS[$match];
   }
 
 }

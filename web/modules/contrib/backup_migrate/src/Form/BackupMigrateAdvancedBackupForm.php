@@ -22,7 +22,7 @@ class BackupMigrateAdvancedBackupForm extends FormBase {
    *   The module handler.
    */
   public function __construct(
-    protected readonly ModuleHandlerInterface $moduleHandler,
+    protected ModuleHandlerInterface $moduleHandler,
   ) {}
 
   /**

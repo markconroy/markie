@@ -5,14 +5,18 @@ namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field_validation\Plugin\Validation\Constraint\FieldValidationConstraint;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests OneOfSeveralValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class OneOfSeveralValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -66,7 +70,7 @@ class OneOfSeveralValidationRuleTest extends FieldValidationRuleBase {
       'bundle' => 'article',
     ])->save();
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'one_of_several_values_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -93,7 +97,7 @@ class OneOfSeveralValidationRuleTest extends FieldValidationRuleBase {
 
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'Test Several',
       self::FIELD_NAME => '',

@@ -2,7 +2,6 @@
 
 namespace Drupal\field_validation\Form;
 
-use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\field_validation\ConfigurableFieldValidationRuleInterface;
@@ -33,13 +32,12 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
   /**
    * Constructs an FieldValidationRuleSetEditForm object.
    *
-   * @param \Drupal\Core\Entity\EntityStorageInterface $entity_storage
-   *   The storage.
    * @param \Drupal\field_validation\FieldValidationRuleManager $field_validation_rule_manager
    *   The field_validation_rule manager service.
+   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
+   *   The entity field manager.
    */
-  public function __construct(EntityStorageInterface $entity_storage, FieldValidationRuleManager $field_validation_rule_manager, EntityFieldManagerInterface $entity_field_manager) {
-    parent::__construct($entity_storage);
+  public function __construct(FieldValidationRuleManager $field_validation_rule_manager, EntityFieldManagerInterface $entity_field_manager) {
     $this->fieldValidationRuleManager = $field_validation_rule_manager;
     $this->entityFieldManager = $entity_field_manager;
   }
@@ -49,7 +47,6 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
    */
   public static function create(ContainerInterface $container) {
     return new static(
-      $container->get('entity_type.manager')->getStorage('field_validation_rule_set'),
       $container->get('plugin.manager.field_validation.field_validation_rule'),
       $container->get('entity_field.manager')
     );
@@ -146,7 +143,7 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
 
     }
 
-    // Build the new field_validation_rule addition form and add it to the field_validation_rule list.
+    // Build the new field_validation_rule addition form and add it to the list.
     $new_field_validation_rule_options = [
       "Constraint rule" => [],
       "Original rule" => [],
@@ -155,12 +152,12 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
     uasort($field_validation_rules, function ($a, $b) {
       return strcasecmp($a['id'], $b['id']);
     });
-    $field_validation_rule_manager = \Drupal::service('plugin.manager.field_validation.field_validation_rule');
     foreach ($field_validation_rules as $field_validation_rule => $definition) {
-      $field_validation_rule_instance =  $field_validation_rule_manager->createInstance($field_validation_rule, []);
-	  if ($field_validation_rule_instance instanceof ConstraintFieldValidationRuleBase) {
+      $field_validation_rule_instance = $this->fieldValidationRuleManager->createInstance($field_validation_rule, []);
+      if ($field_validation_rule_instance instanceof ConstraintFieldValidationRuleBase) {
         $new_field_validation_rule_options["Constraint rule"][$field_validation_rule] = $definition['label'];
-	  }else{
+      }
+      else {
         $new_field_validation_rule_options["Original rule"][$field_validation_rule] = $definition['label'];
       }
     }
@@ -183,7 +180,7 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
       if (!empty($field_definition->getTargetBundle())) {
         $field_options[$fieldname] = $field_definition->getLabel();
       }
-    }	
+    }
     $form['rules']['new']['rule'] = [
       'data' => [
         'field_name' => [
@@ -192,7 +189,7 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
           '#title_display' => 'invisible',
           '#options' => $field_options,
           '#empty_option' => $this->t('Select a field to validate'),
-        ],	  
+        ],
         'new' => [
           '#type' => 'select',
           '#title' => $this->t('Rule'),
@@ -232,11 +229,11 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
    */
   public function fieldValidationRuleValidate($form, FormStateInterface $form_state) {
     if (!$form_state->getValue('new')) {
-      $form_state->setErrorByName('new', $this->t('Select an rule to add.'));
+      $form_state->setErrorByName('new', $this->t('Select a rule to add.'));
     }
     if (!$form_state->getValue('field_name')) {
-      $form_state->setErrorByName('field_name', $this->t('Select an field to validate.'));
-    }	
+      $form_state->setErrorByName('field_name', $this->t('Select a field to validate.'));
+    }
   }
 
   /**
@@ -250,7 +247,7 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
 
     // Load the configuration form for this option.
     if (is_subclass_of($field_validation_rule['class'], '\Drupal\field_validation\ConfigurableFieldValidationRuleInterface')) {
-      // Remove the destination parameter as it redirects us back to the overview.
+      // Remove the destination parameter as it redirects back to the overview.
       $this->getRequest()->query->remove('destination');
 
       $form_state->setRedirect(
@@ -293,9 +290,10 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
   /**
    * {@inheritdoc}
    */
-  public function save(array $form, FormStateInterface $form_state) {
-    parent::save($form, $form_state);
+  public function save(array $form, FormStateInterface $form_state): int {
+    $return = parent::save($form, $form_state);
     $this->messenger()->addMessage($this->t('Changes to the field validation rule set have been saved.'));
+    return $return;
   }
 
   /**
@@ -312,8 +310,8 @@ class FieldValidationRuleSetEditForm extends FieldValidationRuleSetFormBase {
    * Updates fieldValidationRule weights.
    *
    * @param array $field_validation_rules
-   *   Associative array with tabs having fieldValidationRule uuid as keys and array
-   *   with fieldValidationRule data as values.
+   *   Associative array with tabs having fieldValidationRule uuid as keys
+   *   and array with fieldValidationRule data as values.
    */
   protected function updateFieldValidationRuleWeights(array $field_validation_rules) {
     foreach ($field_validation_rules as $uuid => $field_validation_rule_data) {

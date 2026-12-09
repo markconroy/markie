@@ -5,12 +5,14 @@ namespace Drupal\field_validation;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
+use Drupal\field_validation\Annotation\FieldValidationRule as FieldValidationRuleAnnotation;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 
 /**
  * Manages FieldValidationRule plugins.
  *
  * @see hook_field_validation_rule_info_alter()
- * @see \Drupal\field_validation\Annotation\FieldValidationRule
+ * @see \Drupal\field_validation\Attribute\FieldValidationRule
  * @see \Drupal\field_validation\ConfigurableFieldValidationRuleInterface
  * @see \Drupal\field_validation\ConfigurableFieldValidationRuleBase
  * @see \Drupal\field_validation\FieldValidationRuleInterface
@@ -31,7 +33,14 @@ class FieldValidationRuleManager extends DefaultPluginManager {
    *   The module handler.
    */
   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
-    parent::__construct('Plugin/FieldValidationRule', $namespaces, $module_handler, 'Drupal\field_validation\FieldValidationRuleInterface', 'Drupal\field_validation\Annotation\FieldValidationRule');
+    parent::__construct(
+      'Plugin/FieldValidationRule',
+      $namespaces,
+      $module_handler,
+      FieldValidationRuleInterface::class,
+      FieldValidationRule::class,
+      FieldValidationRuleAnnotation::class,
+    );
 
     $this->alterInfo('field_validation_rule_info');
     $this->setCacheBackend($cache_backend, 'field_validation_rule_plugins');

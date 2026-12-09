@@ -4,16 +4,20 @@ namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule
 
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\field_validation\Plugin\Validation\Constraint\FieldValidationConstraint;
 use Drupal\node\Entity\NodeType;
-use Drupal\field_validation_legacy\Plugin\Validation\Constraint\FieldValidationConstraint;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests ItemCountFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class ItemCountFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -67,7 +71,7 @@ class ItemCountFieldValidationRuleTest extends FieldValidationRuleBase {
       'bundle' => 'article',
     ])->save();
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'item_count_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -88,7 +92,7 @@ class ItemCountFieldValidationRuleTest extends FieldValidationRuleBase {
 
     $field_values = array_merge(['one'], ['two'], ['three'], ['four']);
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test count',
       self::FIELD_NAME => $field_values,
@@ -108,7 +112,6 @@ class ItemCountFieldValidationRuleTest extends FieldValidationRuleBase {
   public function testItemCount() {
 
     $entity = $this->entity;
-    $fieldName = self::FIELD_NAME;
     $ruleSet = $this->ruleSet;
 
     $violations = $entity->validate();

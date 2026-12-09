@@ -2,37 +2,32 @@
 
 namespace Drupal\field_validation\Plugin\Validation\Constraint;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Validation\Attribute\Constraint;
+use Drupal\field_validation\ComparisonConstraintTrait;
 use Symfony\Component\Validator\Constraints\IdenticalTo;
-use Symfony\Component\Validator\Constraints\IdenticalToValidator;
 
 /**
- * NotEqualTo constraint.
- *
- * @Constraint(
- *   id = "IdenticalTo",
- *   label = @Translation("IdenticalTo", context = "Validation"),
- * )
+ * IdenticalTo constraint.
  */
+#[Constraint(
+  id: 'FieldValidationIdenticalTo',
+  label: new TranslatableMarkup('IdenticalTo', options: ['context' => 'Validation']),
+)]
 class IdenticalToConstraint extends IdenticalTo {
 
+  use ComparisonConstraintTrait;
+
   /**
-   * Constructs a new constraint instance.
-   *
-   * @param mixed $options
-   *   Options or value to compare against.
+   * The default violation message.
    */
-  public function __construct($options = NULL) {
-    parent::__construct($options);
-    if (!is_array($options) || !isset($options['message'])) {
-      $this->message = 'This value should be identical to %compared_value_type %compared_value.';
-    }
-  }
+  const DEFAULT_MESSAGE = 'This value should be identical to %compared_value_type %compared_value.';
 
   /**
    * {@inheritdoc}
    */
   public function validatedBy(): string {
-    return IdenticalToValidator::class;
+    return IdenticalToConstraintValidator::class;
   }
 
 }

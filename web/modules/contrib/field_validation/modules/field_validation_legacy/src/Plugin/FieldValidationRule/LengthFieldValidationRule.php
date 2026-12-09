@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides the length field validation rule.
- *
- * @FieldValidationRule(
- *   id = "length_field_validation_rule",
- *   label = @Translation("length"),
- *   description = @Translation("Length.")
- * )
  */
+#[FieldValidationRule(
+  id: 'length_field_validation_rule',
+  label: new TranslatableMarkup('length'),
+  description: new TranslatableMarkup('Length.'),
+)]
 class LengthFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class LengthFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class LengthFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'min' => NULL,
       'max' => NULL,
@@ -49,7 +50,7 @@ class LengthFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['min'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Min'),

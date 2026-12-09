@@ -2,13 +2,19 @@
 
 namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * Tests DateRangeFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class DateRangeFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -47,7 +53,7 @@ class DateRangeFieldValidationRuleTest extends FieldValidationRuleBase {
     parent::setUp();
     $this->setupTestArticle(self::FIELD_NAME);
 
-    $this->ruleSet = $this->ruleSetStorage
+    $this->ruleSet = $this->ruleSetStorage()
       ->create([
         'name' => 'Date_range_test',
         'entity_type' => 'node',
@@ -68,7 +74,7 @@ class DateRangeFieldValidationRuleTest extends FieldValidationRuleBase {
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => '',
@@ -93,15 +99,16 @@ class DateRangeFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $max_date
    *   Maximal date.
    *
-   * @dataProvider dateValidProvider
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider dateValidProvider
    */
+  #[DataProvider('dateValidProvider')]
   public function testValidDateRangeRule(
     string $cycle,
     string $date_string,
     string $min_date,
-    string $max_date
+    string $max_date,
   ) {
     $this->ruleSet = $this->updateSettings(
       [
@@ -134,15 +141,16 @@ class DateRangeFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $max_date
    *   Maximal date.
    *
-   * @dataProvider dateInvalidProvider
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider dateInvalidProvider
    */
+  #[DataProvider('dateInvalidProvider')]
   public function testInvalidDateRangeRule(
     string $cycle,
     string $date_string,
     string $min_date,
-    string $max_date
+    string $max_date,
   ) {
     $this->ruleSet = $this->updateSettings(
       [

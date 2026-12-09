@@ -47,6 +47,9 @@ class EntityStorageDynamicReturnTypeExtension implements DynamicMethodReturnType
                 'loadMultiple',
                 'loadByProperties',
                 'loadUnchanged',
+                'loadRevision',
+                'loadRevisionUnchanged',
+                'loadMultipleRevisions',
             ],
             true
         );
@@ -86,14 +89,14 @@ class EntityStorageDynamicReturnTypeExtension implements DynamicMethodReturnType
         if ($storageType instanceof EntityStorageType) {
             $type = $this->entityDataRepository->get($storageType->getEntityTypeId())->getClassType();
         } else {
-            $type = $this->entityDataRepository->resolveFromStorage($storageType)?->getClassType();
+            $type = $this->entityDataRepository->resolveClassTypeFromStorage($storageType);
         }
         if ($type === null) {
             return $declaredReturnType;
         }
 
         $methodName = $methodReflection->getName();
-        if (in_array($methodName, ['load', 'loadUnchanged'], true)) {
+        if (in_array($methodName, ['load', 'loadUnchanged', 'loadRevision', 'loadRevisionUnchanged'], true)) {
             return TypeCombinator::addNull($type);
         }
 
@@ -102,6 +105,10 @@ class EntityStorageDynamicReturnTypeExtension implements DynamicMethodReturnType
                 return new ArrayType(new StringType(), $type);
             }
 
+            return new ArrayType(new IntegerType(), $type);
+        }
+
+        if ($methodName === 'loadMultipleRevisions') {
             return new ArrayType(new IntegerType(), $type);
         }
 

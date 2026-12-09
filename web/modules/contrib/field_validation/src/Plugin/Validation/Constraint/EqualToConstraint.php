@@ -2,37 +2,32 @@
 
 namespace Drupal\field_validation\Plugin\Validation\Constraint;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Validation\Attribute\Constraint;
+use Drupal\field_validation\ComparisonConstraintTrait;
 use Symfony\Component\Validator\Constraints\EqualTo;
-use Symfony\Component\Validator\Constraints\EqualToValidator;
 
 /**
  * NotEqualTo constraint.
- *
- * @Constraint(
- *   id = "EqualTo",
- *   label = @Translation("EqualTo", context = "Validation"),
- * )
  */
+#[Constraint(
+  id: 'EqualTo',
+  label: new TranslatableMarkup('EqualTo', options: ['context' => 'Validation']),
+)]
 class EqualToConstraint extends EqualTo {
 
+  use ComparisonConstraintTrait;
+
   /**
-   * Constructs a new constraint instance.
-   *
-   * @param mixed $options
-   *   Options or value to compare against.
+   * The default violation message.
    */
-  public function __construct($options = NULL) {
-    parent::__construct($options);
-    if (!is_array($options) || !isset($options['message'])) {
-      $this->message = 'This value should be equal to %compared_value.';
-    }
-  }
+  const DEFAULT_MESSAGE = 'This value should be equal to %compared_value.';
 
   /**
    * {@inheritdoc}
    */
   public function validatedBy(): string {
-    return EqualToValidator::class;
+    return EqualToConstraintValidator::class;
   }
 
 }

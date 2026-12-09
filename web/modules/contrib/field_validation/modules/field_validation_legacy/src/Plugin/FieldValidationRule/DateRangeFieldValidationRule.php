@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
- * DateRangeFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "date_range_field_validation_rule",
- *   label = @Translation("Date range"),
- *   description = @Translation("Validates user-entered text against a specified date range.")
- * )
+ * Validates user-entered text against a specified date range.
  */
+#[FieldValidationRule(
+  id: 'date_range_field_validation_rule',
+  label: new TranslatableMarkup('Date range'),
+  description: new TranslatableMarkup('Validates user-entered text against a specified date range.'),
+)]
 class DateRangeFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class DateRangeFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class DateRangeFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'min' => NULL,
       'max' => NULL,
@@ -48,7 +49,7 @@ class DateRangeFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['cycle'] = [
       '#title' => $this->t('Cycle of date'),
       '#description' => $this->t('Specify the cycle of date, support: global, year, month, week, day, hour, minute.'),
@@ -92,7 +93,7 @@ class DateRangeFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function validate($params) {
     $value = $params['value'] ?? '';

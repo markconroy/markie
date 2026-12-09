@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for LessThanConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "less_than_constraint_rule",
- *   label = @Translation("LessThan constraint"),
- *   description = @Translation("LessThan constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'less_than_constraint_rule',
+  label: new TranslatableMarkup('LessThan constraint'),
+  description: new TranslatableMarkup('LessThan constraint.'),
+)]
 class LessThanConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "LessThan";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'value' => NULL,
       'message' => NULL,
@@ -44,10 +44,10 @@ class LessThanConstraintFieldValidationRule extends ConstraintFieldValidationRul
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This value should be less than %compared_value.';
 
     $form['value'] = [

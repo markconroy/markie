@@ -17,7 +17,7 @@ class BackupMigrateQuickBackupTest extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['backup_migrate'];
+  protected static $modules = ['backup_migrate', 'backup_migrate_test'];
 
   /**
    * {@inheritdoc}
@@ -108,6 +108,7 @@ class BackupMigrateQuickBackupTest extends BrowserTestBase {
     $this->submitForm([], 'Restore');
     $session = $this->assertSession();
     $session->statusCodeEquals(200);
+    $session->pageTextNotContains('Error message');
     $session->addressEquals('admin/config/development/backup_migrate/settings/destination/backups/private_files');
     $session->pageTextContains('Restore completed at ' . $time_substring);
 
@@ -132,6 +133,7 @@ class BackupMigrateQuickBackupTest extends BrowserTestBase {
     // Delete the backup.
     $this->submitForm([], 'Delete');
     $session = $this->assertSession();
+    $session->pageTextNotContains('Error message');
     $session->statusCodeEquals(200);
     $session->addressEquals('admin/config/development/backup_migrate/settings/destination/backups/private_files');
     $session->pageTextContains('There are no backups in this destination.');

@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides functionality for SpecificvalueFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "specific_value_field_validation_rule",
- *   label = @Translation("Specific value(s)"),
- *   description = @Translation("Specific value(s).")
- * )
  */
+#[FieldValidationRule(
+  id: 'specific_value_field_validation_rule',
+  label: new TranslatableMarkup('Specific value(s)'),
+  description: new TranslatableMarkup('Specific value(s).'),
+)]
 class SpecificValueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class SpecificValueFieldValidationRule extends ConfigurableFieldValidationRuleBa
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class SpecificValueFieldValidationRule extends ConfigurableFieldValidationRuleBa
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'setting' => "",
     ];
@@ -46,7 +47,7 @@ class SpecificValueFieldValidationRule extends ConfigurableFieldValidationRuleBa
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['setting'] = [
       '#type' => 'textarea',
       '#title' => $this->t('(Key) value'),

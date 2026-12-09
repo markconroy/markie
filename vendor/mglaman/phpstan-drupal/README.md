@@ -25,18 +25,18 @@ When you are using [`phpstan/extension-installer`](https://github.com/phpstan/ex
 <details>
   <summary>Manual installation</summary>
 
-If you don't want to use `phpstan/extension-installer`, include `extension.neon` in your project's PHPStan config:
+If you don't want to use `phpstan/extension-installer`, include both files in your project's PHPStan config:
 
-```
+```neon
 includes:
     - vendor/mglaman/phpstan-drupal/extension.neon
-```
-
-To include Drupal specific analysis rules, include this file:
-
-```
-includes:
     - vendor/mglaman/phpstan-drupal/rules.neon
+```
+
+`extension.neon` adds Drupal's types and services. `rules.neon` adds the Drupal rules. Two of those rules also load files for the rest of the analysis: `LoadIncludes` loads the file a `ModuleHandlerInterface::loadInclude()` call includes, and `ModuleLoadInclude` does the same for `module_load_include()`. Without `rules.neon`, functions from those files are reported as not found:
+
+```
+Function locale_translation_flush_projects not found.
 ```
 </details>
 
@@ -67,6 +67,7 @@ deprecated scope resolvers.
 | Getting a service that is deprecated in a `*.services.yml` file with `\Drupal::service()` | `staticServiceDeprecatedService.deprecated` |
 | Getting a deprecated service from the container with `get()` | `getDeprecatedService.deprecated` |
 | The `context` key in a plugin annotation | `pluginAnnotationContextDefinitions.useContextDefinitionsKey` |
+| A translatable `category` in a `@FieldType` annotation | `fieldTypeCategory.translatable` |
 | A plugin manager that only supports annotation discovery | `pluginManager.attributeDiscoveryMissing`, `pluginManager.attributeDiscoveryMissingDefault` |
 
 These rules run whenever `phpstan-deprecation-rules` is loaded, and they turn off with it. They don't have `drupal.rules.*` parameters. To ignore one, use its identifier in `ignoreErrors`.
@@ -260,7 +261,7 @@ Enabled by default. When disabled, calls fall back to the declared `object` retu
 
 #### Bleeding-edge checks
 
-`bleedingEdge.neon` enables hook deprecation checks against `.api.php` files and stricter service-container checking. New rules land here first before graduating to the default ruleset in a minor release. Deprecation rules don't: they run whenever `phpstan-deprecation-rules` is loaded.
+`bleedingEdge.neon` enables opt-in rules before they graduate to the default ruleset in a minor release. Deprecation rules don't go through bleeding edge: they run whenever `phpstan-deprecation-rules` is loaded.
 
 ```neon
 includes:
@@ -269,9 +270,11 @@ includes:
 
 What it currently enables:
 
-- `checkCoreDeprecatedHooksInApiFiles` — reports hook implementations deprecated in Drupal core `.api.php` files
-- `checkContribDeprecatedHooksInApiFiles` — reports hook implementations deprecated in contrib module `.api.php` files
 - `configGetUnknownKeyRule` — reports `Config::get()` calls with a key that isn't in the config schema. See "Config schema-based checks".
+- `formApiCallbackRule` — reports Form API callbacks that fail at runtime. See "Form API callback checks".
+- `lazyBuilderRule` — reports `#lazy_builder` render arrays that break the renderer's rules. See "#lazy_builder checks".
+- `phpDocSeeReferenceRule` — reports `@see` tags that reference a class, method or function that doesn't exist. See "@see reference checks".
+- `checkCoreDeprecatedHooksInApiFiles` and `checkContribDeprecatedHooksInApiFiles` — load the `.api.php` files of core and contrib modules. No rule reports deprecated hook implementations from them yet. See [#963](https://github.com/mglaman/phpstan-drupal/issues/963).
 
 > [!NOTE]
 > `checkDeprecatedHooksInApiFiles` is deprecated. Use `checkCoreDeprecatedHooksInApiFiles` and `checkContribDeprecatedHooksInApiFiles` instead.
@@ -313,6 +316,96 @@ Recognized call patterns:
 The config name and key must be literal strings. Config entity schemas with wildcard names (e.g. `block.block.*`) are not supported yet, and keys beneath dynamic type references (e.g. `mailer_dsn.options.[%parent.scheme]`) are not validated.
 
 Neither feature is included in `bleedingEdge.neon` yet.
+
+#### Form API callback checks
+
+`formApiCallbackRule` reports Form API callbacks that fail when Drupal calls them. It checks `#validate`, `#submit`, `#element_validate`, `#process`, `#after_build` and `#ajax` → `callback`, both in array literals and in assignments such as `$form['#validate'][] = 'my_validate';`. It is opt-in and enabled by `bleedingEdge.neon`.
+
+```neon
+parameters:
+    drupal:
+        rules:
+            formApiCallbackRule: true
+```
+
+It reports:
+
+- A function or method that does not exist (`formApiCallback.notFound`). On Drupal 11.3 and later, this includes a class or service name whose class has no public `__invoke()` method.
+- A method that is not public (`formApiCallback.nonPublicMethod`).
+- On Drupal 11.3 and later, a private service (`formApiCallback.privateService`). The container only returns public services.
+- On Drupal 11.3 and later, an abstract class or interface named directly, which Drupal can't create an object of (`formApiCallback.notInstantiable`).
+- `[Foo::class, 'method']` or `[static::class, 'method']` for a non-static method (`formApiCallback.nonStaticMethod`). Use `'::method'` in a form class, or make the method static.
+- Before Drupal 11.3 only: `'Foo::method'` for a non-static method (`formApiCallback.nonStaticMethod`), and `'service:method'` strings, including `static::class . ':method'` (`formApiCallback.serviceNotation`). Drupal 11.3 and later resolve both through `CallableResolver`.
+
+`'::method'` is only checked in concrete classes implementing `FormInterface`, outside `#[Hook]` methods: in a form alter, `'::method'` refers to the altered form's object. Callbacks that can't be resolved statically are not reported. `#value_callback` is not checked, because Drupal falls back to the default value callback instead of failing.
+
+For a service, the rule checks the class in its definition. Decorated services are not checked, because the container returns the outermost decorator. A service built by a factory can return a subclass that has `__invoke()`, which the rule can't see. Ignore that report by identifier:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: formApiCallback.notFound
+            path: src/Form/MyForm.php
+```
+
+#### #lazy_builder checks
+
+`lazyBuilderRule` reports `#lazy_builder` render arrays that break the rules in `Renderer::doRender()`. It is opt-in and enabled by `bleedingEdge.neon`.
+
+```neon
+parameters:
+    drupal:
+        rules:
+            lazyBuilderRule: true
+```
+
+It reports:
+
+- `#create_placeholder` set to `TRUE` without `#lazy_builder` (`lazyBuilder.placeholderWithoutCallback`). Drupal throws a `LogicException` when it renders the element.
+- A `#lazy_builder` array literal that isn't `[callback, arguments]`, or whose arguments aren't an array (`lazyBuilder.invalidStructure`). A `#lazy_builder` value that isn't an array literal is reported by the always-on `RenderCallbackRule` instead.
+- An argument that isn't a scalar or `NULL` (`lazyBuilder.nonScalarArgument`).
+- Properties or children other than `#cache`, `#create_placeholder`, `#lazy_builder_preview`, `#placeholder_strategy_denylist`, `#preview` and `#weight` next to `#lazy_builder` (`lazyBuilder.unsupportedProperty`).
+- A callback method whose return type can't be an array (`lazyBuilder.nonArrayReturn`).
+- Fewer arguments than the callback method requires, or more than it accepts when it isn't variadic (`lazyBuilder.argumentCount`).
+- An argument that the callback method's native parameter type doesn't accept (`lazyBuilder.argumentType`). Drupal calls the callback without `strict_types`, so an argument PHP can coerce, like `'5'` for an `int` parameter, isn't reported.
+
+The first one fails on every request. So do too few arguments and arguments of the wrong type: Drupal throws an `ArgumentCountError` or a `TypeError` when it renders the element. PHP ignores extra arguments. The others fail `assert()` calls, so they only throw with assertions on. Without assertions, Drupal renders the element wrong.
+
+Drupal passes the arguments by position, after `array_values()`, so string keys in the arguments array don't name parameters.
+
+Only array literals are checked. An element built across several statements, such as `$build['#lazy_builder'] = ...` followed by `$build['#title'] = ...`, is not.
+
+#### @see reference checks
+
+`phpDocSeeReferenceRule` reports `@see` tags whose target doesn't exist, such as a class that was moved or a function that became a `#[Hook]` method. It is opt-in and enabled by `bleedingEdge.neon`.
+
+```neon
+parameters:
+    drupal:
+        rules:
+            phpDocSeeReferenceRule: true
+```
+
+It checks these targets:
+
+- A fully qualified class, like `\Drupal\Core\Cache\Cache` (`phpDocSee.classNotFound`).
+- A method, like `\Drupal\Core\Cache\Cache::invalidateTags()`, `self::build()`, `static::build()` or `parent::build()` (`phpDocSee.methodNotFound`).
+- A constant or a method written without parentheses, like `\Drupal\Core\Cache\CacheBackendInterface::CACHE_PERMANENT` (`phpDocSee.memberNotFound`).
+- A function, like `node_type_get_names()` (`phpDocSee.functionNotFound`).
+- A method of the current class written without a class, like `build()`, which should be `self::build()` (`phpDocSee.methodWithoutClass`).
+
+URLs, file names, templates, service IDs, unqualified class names and other text are not checked. Neither are `hook_*()` references, because they point at functions in `.api.php` files. A function written without parentheses, like `\drupal_flush_all_caches`, counts as a function.
+
+Some targets that exist are reported as unknown: a class or function from an optional dependency that isn't installed, and a function in a theme engine's `.engine` file, like `twig_render_template()`, because phpstan-drupal doesn't load those files. Ignore them with the identifier:
+
+```neon
+parameters:
+    ignoreErrors:
+        -
+            identifier: phpDocSee.classNotFound
+            path: src/Plugin/OptionalIntegration.php
+```
 
 #### Detecting @todo comments referencing the current Drupal.org issue (contrib CI)
 

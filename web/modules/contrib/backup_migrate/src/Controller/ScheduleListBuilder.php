@@ -7,7 +7,7 @@ use Drupal\backup_migrate\Entity\Schedule;
 use Drupal\Core\Config\Entity\ConfigEntityListBuilder;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -21,8 +21,8 @@ class ScheduleListBuilder extends ConfigEntityListBuilder {
    *
    * @param \Drupal\Core\Entity\EntityTypeInterface $entity_type
    *   The entity type definition.
-   * @param \Drupal\Core\Entity\EntityStorageInterface $storage
-   *   The entity storage class.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
    * @param \Drupal\Component\Datetime\TimeInterface $time
    *   The time service.
    * @param \Drupal\Core\Datetime\DateFormatterInterface $dateFormatter
@@ -30,11 +30,11 @@ class ScheduleListBuilder extends ConfigEntityListBuilder {
    */
   public function __construct(
     EntityTypeInterface $entity_type,
-    EntityStorageInterface $storage,
-    protected readonly TimeInterface $time,
-    protected readonly DateFormatterInterface $dateFormatter,
+    EntityTypeManagerInterface $entityTypeManager,
+    protected TimeInterface $time,
+    protected DateFormatterInterface $dateFormatter,
   ) {
-    parent::__construct($entity_type, $storage);
+    parent::__construct($entity_type, $entityTypeManager->getStorage($entity_type->id()));
   }
 
   /**
@@ -43,7 +43,7 @@ class ScheduleListBuilder extends ConfigEntityListBuilder {
   public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type) {
     return new static(
       $entity_type,
-      $container->get('entity_type.manager')->getStorage($entity_type->id()),
+      $container->get('entity_type.manager'),
       $container->get('datetime.time'),
       $container->get('date.formatter')
     );

@@ -4,14 +4,18 @@ namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule
 
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests EqualValuesValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class EqualValuesValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -20,6 +24,13 @@ class EqualValuesValidationRuleTest extends FieldValidationRuleBase {
    * @var \Drupal\Core\Entity\EntityInterface
    */
   protected $entity;
+
+  /**
+   * Entity in same bundle.
+   *
+   * @var \Drupal\Core\Entity\EntityInterface
+   */
+  protected $entitySameBundle;
 
   /**
    * Field name.
@@ -64,7 +75,7 @@ class EqualValuesValidationRuleTest extends FieldValidationRuleBase {
       'bundle' => 'article',
     ])->save();
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'equal_values_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -90,13 +101,13 @@ class EqualValuesValidationRuleTest extends FieldValidationRuleBase {
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'Test Title',
       self::FIELD_NAME => '1337',
     ]);
 
-    $this->entitySameBundle = $this->nodeStorage->create([
+    $this->entitySameBundle = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'unique 2',
       self::FIELD_NAME_OTHER => '13378',

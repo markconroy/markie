@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides functaionality for BlocklistFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "blocklist_field_validation_rule",
- *   label = @Translation("Words blocklist"),
- *   description = @Translation("Validates that user-entered data doesn't contain any of the specified illegal words.")
- * )
  */
+#[FieldValidationRule(
+  id: 'blocklist_field_validation_rule',
+  label: new TranslatableMarkup('Words blocklist'),
+  description: new TranslatableMarkup("Validates that user-entered data doesn't contain any of the specified disallowed words."),
+)]
 class BlocklistFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class BlocklistFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class BlocklistFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'setting' => NULL,
     ];
@@ -46,11 +47,11 @@ class BlocklistFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['setting'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Blocklisted words'),
-      '#description' => $this->t('Specify illegal words, seperated by commas. Make sure to escape reserved regex characters with an escape (\) character.'),
+      '#description' => $this->t('Specify disallowed words, seperated by commas. Make sure to escape reserved regex characters with an escape (\) character.'),
       '#default_value' => $this->configuration['setting'],
       '#required' => TRUE,
     ];

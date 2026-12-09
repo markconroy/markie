@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for CountryConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "country_constraint_rule",
- *   label = @Translation("Country constraint"),
- *   description = @Translation("Country constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'country_constraint_rule',
+  label: new TranslatableMarkup('Country constraint'),
+  description: new TranslatableMarkup('Country constraint.'),
+)]
 class CountryConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "SymfonyCountry";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'alpha3' => FALSE,
       'message' => NULL,
@@ -44,10 +44,10 @@ class CountryConstraintFieldValidationRule extends ConstraintFieldValidationRule
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This value is not a valid country.';
 
     $form['alpha3'] = [

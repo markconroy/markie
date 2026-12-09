@@ -1,5 +1,6 @@
 rules:
 	- mglaman\PHPStanDrupal\Rules\Drupal\RenderCallbackRule
+	- mglaman\PHPStanDrupal\Rules\Drupal\RenderCallback\RenderCallbackTrustedCallbacksRule
 	- mglaman\PHPStanDrupal\Rules\Drupal\Tests\BrowserTestBaseDefaultThemeRule
 	- mglaman\PHPStanDrupal\Rules\Deprecations\ConfigEntityConfigExportRule
 	- mglaman\PHPStanDrupal\Rules\Drupal\EntityQuery\EntityQueryHasAccessCheckRule
@@ -11,6 +12,8 @@ conditionalTags:
 	mglaman\PHPStanDrupal\Rules\Deprecations\GetDeprecatedServiceRule:
 		phpstan.rules.rule: %deprecationRulesInstalled%
 	mglaman\PHPStanDrupal\Rules\Deprecations\PluginAnnotationContextDefinitionsRule:
+		phpstan.rules.rule: %deprecationRulesInstalled%
+	mglaman\PHPStanDrupal\Rules\Deprecations\FieldTypeCategoryRule:
 		phpstan.rules.rule: %deprecationRulesInstalled%
 	mglaman\PHPStanDrupal\Rules\Drupal\Coder\DiscouragedFunctionsRule:
 		phpstan.rules.rule: %drupal.rules.discouragedFunctionsRule%
@@ -56,14 +59,48 @@ conditionalTags:
 		phpstan.rules.rule: %drupal.rules.entityOperationsCacheabilityRule%
 	mglaman\PHPStanDrupal\Rules\Drupal\ProceduralHookEntityOperationCacheabilityRule:
 		phpstan.rules.rule: %drupal.rules.entityOperationsCacheabilityRule%
+	mglaman\PHPStanDrupal\Rules\Drupal\FormApiCallback\FormApiCallbackRule:
+		phpstan.rules.rule: %drupal.rules.formApiCallbackRule%
+	mglaman\PHPStanDrupal\Rules\Drupal\FormApiCallback\FormApiCallbackAssignRule:
+		phpstan.rules.rule: %drupal.rules.formApiCallbackRule%
+	mglaman\PHPStanDrupal\Rules\Drupal\RenderCallback\LazyBuilderRule:
+		phpstan.rules.rule: %drupal.rules.lazyBuilderRule%
+	mglaman\PHPStanDrupal\Rules\Drupal\PhpDocSeeReferenceRule:
+		phpstan.rules.rule: %drupal.rules.phpDocSeeReferenceRule%
 
 services:
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\RenderCallback\RenderCallbackResolver
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\FormApiCallback\FormApiCallbackChecker
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\FormApiCallback\FormApiCallbackRule
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\FormApiCallback\FormApiCallbackAssignRule
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\RenderCallback\LazyBuilderRule
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\PhpDocSeeReferenceRule
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\RenderCallback\RenderCallbackCollector
+		tags:
+			- phpstan.collector
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\RenderCallback\TrustedCallbackClassCollector
+		tags:
+			- phpstan.collector
+	-
+		class: mglaman\PHPStanDrupal\Rules\Drupal\RenderCallback\TrustedCallbacksCollector
+		tags:
+			- phpstan.collector
 	-
 		class: mglaman\PHPStanDrupal\Rules\Deprecations\StaticServiceDeprecatedServiceRule
 	-
 		class: mglaman\PHPStanDrupal\Rules\Deprecations\GetDeprecatedServiceRule
 	-
 		class: mglaman\PHPStanDrupal\Rules\Deprecations\PluginAnnotationContextDefinitionsRule
+	-
+		class: mglaman\PHPStanDrupal\Rules\Deprecations\FieldTypeCategoryRule
 	-
 		class: mglaman\PHPStanDrupal\Rules\Drupal\Coder\DiscouragedFunctionsRule
 	-

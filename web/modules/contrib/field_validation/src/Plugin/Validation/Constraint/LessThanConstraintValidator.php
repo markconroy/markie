@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\field_validation\Plugin\Validation\Constraint;
+
+use Symfony\Component\Validator\Constraints\LessThanValidator;
+
+/**
+ * Validates the LessThan constraint, comparing numbers as numbers.
+ */
+class LessThanConstraintValidator extends LessThanValidator {
+
+  use NumericComparedValueTrait;
+
+}

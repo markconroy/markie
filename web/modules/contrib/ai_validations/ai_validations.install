@@ -18,35 +18,19 @@
  * @see https://www.drupal.org/project/ai_validations/issues/3606130
  */
 
-use Drupal\Component\Utility\DeprecationHelper;
-use Drupal\Core\Extension\Requirement\RequirementSeverity;
+use Drupal\ai_validations\Hook\AiValidationsHooks;
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
 
 /**
  * Implements hook_requirements().
+ *
+ * Kept for Drupal versions before 11.3. Later versions use
+ * AiValidationsHooks::runtimeRequirements() and skip this function.
  */
+#[LegacyRequirementsHook]
 function ai_validations_requirements(string $phase): array {
-  $requirements = [];
   if ($phase !== 'runtime') {
-    return $requirements;
+    return [];
   }
-
-  $path = \Drupal::service('extension.path.resolver')
-    ->getPath('module', 'ai_validations');
-
-  // This can occur if a cache-serving the old container while the standalone
-  // is on disk but the bundled path is still resolved. Running cache-rebuild
-  // will resolve this automatically.
-  if (str_contains($path, '/ai/modules/')) {
-    $requirements['ai_validations_source'] = [
-      'title' => t('AI Validations'),
-      'value' => t('Deprecated bundled version still active'),
-      'description' => t(
-        'The standalone <code>drupal/ai_validations</code> package is installed but the deprecated bundled submodule is still resolving. Run <code>drush cr</code> to rebuild the cache and complete the migration. See <a href=":url">issue #3552888</a>.',
-        [':url' => 'https://www.drupal.org/project/ai/issues/3552888']
-      ),
-      'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING),
-    ];
-  }
-
-  return $requirements;
+  return \Drupal::service(AiValidationsHooks::class)->sourceRequirements();
 }

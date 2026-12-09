@@ -9,23 +9,27 @@ use Drupal\field_validation\Form\FieldValidationRuleAddForm;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\NodeType;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that "Direct" validate mode rejects role/condition scoping.
  *
  * Regression test: "Direct" validate mode attaches the Symfony constraint
- * straight to the field definition, bypassing FieldValidationConstraintValidator
- * entirely - the only place role scoping and the condition check are
- * enforced. The roles/condition form fields are only hidden via #states
- * (client-side only), not removed, so a value set before switching to
- * Direct was previously saved and silently never enforced, with no
- * warning to the admin.
+ * straight to the field definition, bypassing
+ * FieldValidationConstraintValidator entirely - the only place role scoping
+ * and the condition check are enforced. The roles/condition form fields are
+ * only hidden via #states (client-side only), not removed, so a value set
+ * before switching to Direct was previously saved and silently never
+ * enforced, with no warning to the admin.
  *
  * See https://www.drupal.org/project/field_validation/issues/3616699.
  *
  * @package Drupal\Tests\field_validation\Kernel\Form
+ *
+ * @group field_validation
  */
 #[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class DirectModeRoleConditionValidationTest extends KernelTestBase {
 
   /**

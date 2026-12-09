@@ -2,26 +2,54 @@
 
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
-use Drupal\Core\Form\FormStateInterface;
 use Drupal\Component\Utility\UrlHelper;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Path\PathValidatorInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
+use Drupal\path_alias\AliasManagerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Prodives the Url Field Validation Rule.
- *
- * @FieldValidationRule(
- *   id = "url_field_validation_rule",
- *   label = @Translation("URL"),
- *   description = @Translation("Verifies that user-entered data is a valid url.")
- * )
  */
+#[FieldValidationRule(
+  id: 'url_field_validation_rule',
+  label: new TranslatableMarkup('URL'),
+  description: new TranslatableMarkup('Verifies that user-entered data is a valid url.'),
+)]
 class UrlFieldValidationRule extends ConfigurableFieldValidationRuleBase {
+
+  /**
+   * The path alias manager, if the path_alias module is enabled.
+   *
+   * @var \Drupal\path_alias\AliasManagerInterface|null
+   */
+  protected ?AliasManagerInterface $aliasManager = NULL;
+
+  /**
+   * The path validator.
+   *
+   * @var \Drupal\Core\Path\PathValidatorInterface
+   */
+  protected PathValidatorInterface $pathValidator;
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->aliasManager = $container->get('path_alias.manager', ContainerInterface::NULL_ON_INVALID_REFERENCE);
+    $instance->pathValidator = $container->get('path.validator');
+    return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -29,7 +57,7 @@ class UrlFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -38,7 +66,7 @@ class UrlFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'external' => FALSE,
       'internal' => FALSE,
@@ -48,7 +76,7 @@ class UrlFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['external'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('External URL'),
@@ -100,13 +128,13 @@ class UrlFieldValidationRule extends ConfigurableFieldValidationRuleBase {
       }
 
       if (!$flag && !empty($settings['internal'])) {
-        $normal_path = \Drupal::service('path_alias.manager')->getPathByAlias($value);
+        $normal_path = $this->aliasManager ? $this->aliasManager->getPathByAlias($value) : $value;
         if (!UrlHelper::isExternal($normal_path)) {
           $parsed_link = UrlHelper::parse($normal_path);
           if ($normal_path != $parsed_link['path']) {
             $normal_path = $parsed_link['path'];
           }
-          $flag = \Drupal::service('path.validator')->isValid($normal_path);
+          $flag = $this->pathValidator->isValid($normal_path);
         }
       }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\ai_provider_openai\Unit;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\ImmutableConfig;
 use Drupal\ai\Exception\AiUnsafePromptException;
 use Drupal\ai_provider_openai\Plugin\AiProvider\OpenAiProvider;
 use OpenAI\Client;
@@ -31,8 +33,13 @@ class OpenAiProviderModerationTagTest extends TestCase {
    *   A provider instance ready for property injection.
    */
   private function createProvider(): TestableOpenAiProvider {
-    return (new \ReflectionClass(TestableOpenAiProvider::class))
+    $provider = (new \ReflectionClass(TestableOpenAiProvider::class))
       ->newInstanceWithoutConstructor();
+    // Empty configuration, so the default moderation model is used.
+    $config_factory = $this->createMock(ConfigFactoryInterface::class);
+    $config_factory->method('get')->willReturn($this->createMock(ImmutableConfig::class));
+    (new \ReflectionProperty($provider, 'configFactory'))->setValue($provider, $config_factory);
+    return $provider;
   }
 
   /**

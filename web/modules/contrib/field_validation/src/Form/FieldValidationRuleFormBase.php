@@ -4,6 +4,7 @@ namespace Drupal\field_validation\Form;
 
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormState;
@@ -13,7 +14,6 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field_validation\ConfigurableFieldValidationRuleInterface;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
-use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -43,6 +43,13 @@ abstract class FieldValidationRuleFormBase extends FormBase {
    * @var \Drupal\Core\Entity\EntityFieldManagerInterface
    */
   protected $entityFieldManager;
+
+  /**
+   * The entity type manager.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * The plugin cache clearer.
@@ -77,18 +84,20 @@ abstract class FieldValidationRuleFormBase extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
-    return new static(
+  public static function create(ContainerInterface $container): static {
+    $instance = new static(
       $container->get('entity_field.manager'),
       $container->get('plugin.cache_clearer'),
-      $container->get('module_handler')
+      $container->get('module_handler'),
     );
+    $instance->entityTypeManager = $container->get('entity_type.manager');
+    return $instance;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getFormId() {
+  public function getFormId(): string {
     return 'field_validation_rule_form';
   }
 
@@ -103,8 +112,6 @@ abstract class FieldValidationRuleFormBase extends FormBase {
    *   The field_validation_rule_set.
    * @param string $field_validation_rule
    *   The field_validation_rule ID.
-   * @param string $field_name
-   *   The field name.
    *
    * @return array
    *   The form structure.
@@ -165,8 +172,8 @@ abstract class FieldValidationRuleFormBase extends FormBase {
     if (empty($default_field_name)) {
       $default_field_name = $request->query->get('field_name');
     }
-    //$user_input = $form_state->getUserInput();
-    //$default_field_name = $user_input['field_name'] ?? $default_field_name;
+    // $user_input = $form_state->getUserInput();
+    // $default_field_name = $user_input['field_name'] ?? $default_field_name;
     // Always disabled field name.
     $form['field_name'] = [
       '#type' => 'select',
@@ -175,15 +182,15 @@ abstract class FieldValidationRuleFormBase extends FormBase {
       '#default_value' => $default_field_name,
       '#required' => TRUE,
       '#disabled' => TRUE,
-      //'#ajax' => [
-      //  'callback' => [$this, 'updateColumn'],
-      //  'wrapper' => 'edit-field-name-wrapper',
-      //  'event' => 'change',
-      //],
+      // '#ajax' => [
+      // 'callback' => [$this, 'updateColumn'],
+      // 'wrapper' => 'edit-field-name-wrapper',
+      // 'event' => 'change',
+      // ],
     ];
 
     $default_column = $this->fieldValidationRule->getColumn();
-    //$default_column = $user_input['column'] ?? $default_column;
+    // $default_column = $user_input['column'] ?? $default_column;
     $column_options = $this->findColumn($default_field_name);
     if (!in_array($default_column, $column_options)) {
       $default_column = "";
@@ -197,10 +204,10 @@ abstract class FieldValidationRuleFormBase extends FormBase {
         '#required' => TRUE,
         '#validated' => TRUE,
       ];
-	}
+    }
 
     $form['data'] = $this->fieldValidationRule->buildConfigurationForm([], $form_state);
-    //Not display it for constraint rule
+    // Not display it for constraint rule.
     if (!$is_constraint_rule) {
       $form['error_message'] = [
         '#type' => 'textfield',
@@ -213,7 +220,7 @@ abstract class FieldValidationRuleFormBase extends FormBase {
     $form['data']['#tree'] = TRUE;
     // Add a token link.
     if ($this->moduleHandler->moduleExists('token')) {
-      //Some entity not use entity_type_id as token type, we need change it.
+      // Some entity not use entity_type_id as token type, we need change it.
       switch ($entity_type_id) {
         case 'taxonomy_term':
           $entity_type_id = str_replace('taxonomy_', '', $entity_type_id);
@@ -246,8 +253,8 @@ abstract class FieldValidationRuleFormBase extends FormBase {
     ];
 
     $test_roles = $this->fieldValidationRule->getApplicableRoles();
-    $roles = Role::loadMultiple();
-    $names =  array_map(fn(RoleInterface $role) => $role->label(), $roles);
+    $roles = $this->entityTypeManager->getStorage('user_role')->loadMultiple();
+    $names = array_map(fn(RoleInterface $role) => $role->label(), $roles);
     $form['roles'] = [
       '#type' => 'checkboxes',
       '#title' => $this->t('Apply to this roles'),
@@ -259,7 +266,7 @@ abstract class FieldValidationRuleFormBase extends FormBase {
         'invisible' => [
           ':input[name="data[validate_mode]"]' => ['value' => 'direct'],
         ],
-      ],	  
+      ],
     ];
 
     $condition = $this->fieldValidationRule->getCondition();
@@ -403,9 +410,6 @@ abstract class FieldValidationRuleFormBase extends FormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $form_state->cleanValues();
-    // drupal_flush_all_caches();
-    // Clear all plugin caches.
-    $this->pluginCacheClearer->clearCachedDefinitions();
 
     // The fieldValidationRule configuration is stored
     // in the 'data' key in the form,
@@ -429,9 +433,9 @@ abstract class FieldValidationRuleFormBase extends FormBase {
       $this->fieldValidationRuleSet->addFieldValidationRule($this->fieldValidationRule->getConfiguration());
     }
     else {
-	  // Do not support ajax. Remove this code.
-      //$this->fieldValidationRuleSet->deleteFieldValidationRule($this->fieldValidationRule);
-      //$this->fieldValidationRuleSet->addFieldValidationRule($this->fieldValidationRule->getConfiguration());
+      // Do not support ajax. Remove this code.
+      // $this->fieldValidationRuleSet->deleteFieldValidationRule($this->fieldValidationRule);
+      // $this->fieldValidationRuleSet->addFieldValidationRule($this->fieldValidationRule->getConfiguration());
     }
     $this->fieldValidationRuleSet->save();
     $this->messenger()->addMessage($this->t('The rule was successfully applied.'));

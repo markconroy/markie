@@ -69,16 +69,9 @@ class FieldValidationRuleSetListBuilder extends ConfigEntityListBuilder {
   /**
    * {@inheritdoc}
    */
-  public function getDefaultOperations(EntityInterface $entity) {
-    return parent::getDefaultOperations($entity);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   public function render() {
     $build = parent::render();
-    $build['#empty'] = $this->t('There are currently no rule set. <a href=":url">Add a new one</a>.', [
+    $build['table']['#empty'] = $this->t('There are currently no rule set. <a href=":url">Add a new one</a>.', [
       ':url' => $this->urlGenerator->generateFromRoute('field_validation.field_validation_rule_set_add'),
     ]);
     return $build;

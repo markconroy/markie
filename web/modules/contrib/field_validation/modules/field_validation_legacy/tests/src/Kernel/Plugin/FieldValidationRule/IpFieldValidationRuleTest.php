@@ -2,13 +2,19 @@
 
 namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * Tests IpFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class IpFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -47,7 +53,7 @@ class IpFieldValidationRuleTest extends FieldValidationRuleBase {
     parent::setUp();
     $this->setupTestArticle(self::FIELD_NAME);
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'ip_rule_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -65,7 +71,7 @@ class IpFieldValidationRuleTest extends FieldValidationRuleBase {
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => '192.168..1.1',
@@ -86,10 +92,11 @@ class IpFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $value
    *   Value to test.
    *
-   * @dataProvider ipValidProvider
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider ipValidProvider
    */
+  #[DataProvider('ipValidProvider')]
   public function testValidIpRule(string $version, string $value) {
     $this->ruleSet = $this->updateSettings(
       ['version' => $version],
@@ -109,10 +116,11 @@ class IpFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $value
    *   Value to test.
    *
-   * @dataProvider ipInvalidProvider
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider ipInvalidProvider
    */
+  #[DataProvider('ipInvalidProvider')]
   public function testInvalidIpRule(string $version, string $value) {
     $this->ruleSet = $this->updateSettings(
       ['version' => $version],
@@ -135,10 +143,11 @@ class IpFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $version
    *   Version of IP.
    *
-   * @dataProvider ipMalformedAndEmptyProvider
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider ipMalformedAndEmptyProvider
    */
+  #[DataProvider('ipMalformedAndEmptyProvider')]
   public function testMaloformedAndEmptyIp(string $version) {
     $this->ruleSet = $this->updateSettings(
       ['version' => $version],

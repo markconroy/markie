@@ -13,7 +13,9 @@ class FieldValidationRulePluginCollection extends DefaultLazyPluginCollection {
    * {@inheritdoc}
    *
    * @return \Drupal\field_validation\FieldValidationRuleInterface
+   *   The field validation rule instance.
    */
+  // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found
   public function &get($instance_id) {
     return parent::get($instance_id);
   }

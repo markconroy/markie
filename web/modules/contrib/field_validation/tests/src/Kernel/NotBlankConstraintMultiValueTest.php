@@ -10,12 +10,16 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field_validation\Entity\FieldValidationRuleSet;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the not_blank_constraint_rule against a multi-value field.
  *
  * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class NotBlankConstraintMultiValueTest extends KernelTestBase {
 
   /**

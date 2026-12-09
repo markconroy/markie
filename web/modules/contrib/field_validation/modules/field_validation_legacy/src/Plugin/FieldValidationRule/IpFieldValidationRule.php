@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
- * IpFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "ip_field_validation_rule",
- *   label = @Translation("IP"),
- *   description = @Translation("Verifies that user-entered values are IP address.")
- * )
+ * Validates that a user-entered value is a valid IP address.
  */
+#[FieldValidationRule(
+  id: 'ip_field_validation_rule',
+  label: new TranslatableMarkup('IP'),
+  description: new TranslatableMarkup('Verifies that user-entered values are IP address.'),
+)]
 class IpFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class IpFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class IpFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'version' => NULL,
     ];
@@ -46,7 +47,7 @@ class IpFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['version'] = [
       '#title' => $this->t('IP Version'),
       '#type' => 'select',
@@ -80,7 +81,7 @@ class IpFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function validate($params) {
     $value = $params['value'] ?? '';
@@ -138,7 +139,7 @@ class IpFieldValidationRule extends ConfigurableFieldValidationRuleBase {
           break;
 
         default:
-          $flag = NULL;
+          $flag = 0;
           break;
       }
 

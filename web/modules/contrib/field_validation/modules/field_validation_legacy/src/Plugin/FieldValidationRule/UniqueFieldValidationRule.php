@@ -2,25 +2,53 @@
 
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Unique Field Validation Rule.
- *
- * @FieldValidationRule(
- *   id = "unique_field_validation_rule",
- *   label = @Translation("Unique"),
- *   description = @Translation("Verifies that all values are unique in current entity or bundle.")
- * )
  */
+#[FieldValidationRule(
+  id: 'unique_field_validation_rule',
+  label: new TranslatableMarkup('Unique'),
+  description: new TranslatableMarkup('Verifies that all values are unique in current entity or bundle.'),
+)]
 class UniqueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
+
+  /**
+   * The entity type manager.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
+  protected EntityTypeManagerInterface $entityTypeManager;
+
+  /**
+   * The current user.
+   *
+   * @var \Drupal\Core\Session\AccountInterface
+   */
+  protected AccountInterface $currentUser;
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->entityTypeManager = $container->get('entity_type.manager');
+    $instance->currentUser = $container->get('current_user');
+    return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +56,7 @@ class UniqueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +65,7 @@ class UniqueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'scope' => NULL,
       'per_user' => FALSE,
@@ -48,7 +76,7 @@ class UniqueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['scope'] = [
       '#title' => $this->t('Scope of unique'),
       '#description' => $this->t('Specify the scope of unique values, support: entity, bundle.'),
@@ -62,7 +90,7 @@ class UniqueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
     $rule_set = $form_state->getBuildInfo()['args'][0];
     $entity_type_id = $rule_set->getAttachedEntityType();
-    $entity_type = \Drupal::entityTypeManager()->getDefinition($entity_type_id, FALSE);
+    $entity_type = $this->entityTypeManager->getDefinition($entity_type_id, FALSE);
 
     if ($entity_type->getKey('published')) {
       $form['published'] = [
@@ -125,7 +153,7 @@ class UniqueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
       $entity = $items->getEntity();
       $entity_type_id = $entity->getEntityTypeId();
 
-      $query = \Drupal::entityQuery($entity_type_id);
+      $query = $this->entityTypeManager->getStorage($entity_type_id)->getQuery();
       $query->addTag('field_validation');
       $query->accessCheck(FALSE);
 
@@ -147,7 +175,7 @@ class UniqueFieldValidationRule extends ConfigurableFieldValidationRuleBase {
       if ($per_user) {
         $owner_key = $entity->getEntityType()->getKey('owner');
         if (!empty($owner_key)) {
-          $query->condition($owner_key, \Drupal::currentUser()->id());
+          $query->condition($owner_key, $this->currentUser->id());
         }
       }
 

@@ -81,3 +81,56 @@ function ai_provider_openai_update_10002() {
 
   return t('No changes made to OpenAI provider default text_to_image model.');
 }
+
+/**
+ * Replace the retired OpenAI text-moderation-* models with omni-moderation.
+ *
+ * OpenAI no longer serves text-moderation-latest, so a stored default or
+ * external moderation model that still points at it makes every call fail.
+ */
+function ai_provider_openai_update_10003() {
+  $config_factory = \Drupal::configFactory();
+  $is_retired = static fn($model_id): bool => is_string($model_id) && str_starts_with($model_id, 'text-moderation');
+  $changed = [];
+
+  // The default moderation model, when it is an OpenAI one.
+  $config = $config_factory->getEditable('ai.settings');
+  $default = $config->get('default_providers.moderation');
+  if (($default['provider_id'] ?? NULL) === 'openai' && $is_retired($default['model_id'] ?? NULL)) {
+    $config->set('default_providers.moderation.model_id', 'omni-moderation-latest')->save();
+    $changed[] = 'ai.settings';
+  }
+
+  // The models chosen in the external moderation settings, stored as
+  // "openai__<model id>". The AI module keeps them in ai.external_moderation;
+  // older sites may still have them in ai_external_moderation.settings.
+  foreach (['ai.external_moderation', 'ai_external_moderation.settings'] as $config_name) {
+    $config = $config_factory->getEditable($config_name);
+    $moderations = $config->get('moderations');
+    if (!is_array($moderations)) {
+      continue;
+    }
+    $updated = FALSE;
+    foreach ($moderations as $i => $moderation) {
+      foreach ($moderation['models'] ?? [] as $t => $model) {
+        if (is_string($model) && str_starts_with($model, 'openai__') && $is_retired(substr($model, 8))) {
+          $moderations[$i]['models'][$t] = 'openai__omni-moderation-latest';
+          $updated = TRUE;
+        }
+      }
+      if ($updated) {
+        // Do not run the same model twice when both were selected.
+        $moderations[$i]['models'] = array_values(array_unique($moderations[$i]['models']));
+      }
+    }
+    if ($updated) {
+      $config->set('moderations', $moderations)->save();
+      $changed[] = $config_name;
+    }
+  }
+
+  if ($changed) {
+    return t('Replaced the retired OpenAI moderation model with omni-moderation-latest in: @configs.', ['@configs' => implode(', ', $changed)]);
+  }
+  return t('No retired OpenAI moderation model was stored.');
+}

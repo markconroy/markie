@@ -4,32 +4,33 @@ namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
- * OneOfSeveralValidationRule.
- *
- * @FieldValidationRule(
- *   id = "one_of_several_validation_rule",
- *   label = @Translation("Require at least one of several fields"),
- *   description = @Translation("Forces the user to specify / select at least one of several fields.")
- * )
+ * Requires at least one of several specified fields to be filled.
  */
+#[FieldValidationRule(
+  id: 'one_of_several_validation_rule',
+  label: new TranslatableMarkup('Require at least one of several fields'),
+  description: new TranslatableMarkup('Forces the user to specify / select at least one of several fields.'),
+)]
 class OneOfSeveralValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
-    $summary += parent::getSummary();
+  public function getSummary(): array {
+    $summary = parent::getSummary();
 
     return $summary;
   }
@@ -37,7 +38,7 @@ class OneOfSeveralValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'data' => '',
     ];
@@ -46,7 +47,7 @@ class OneOfSeveralValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['data'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Group name'),
@@ -119,7 +120,15 @@ class OneOfSeveralValidationRule extends ConfigurableFieldValidationRuleBase {
   }
 
   /**
+   * Gets field column values from items.
    *
+   * @param mixed $items
+   *   Field items.
+   * @param string $column
+   *   The column name.
+   *
+   * @return array
+   *   Array of field values.
    */
   private function getFieldColumnValue($items, $column = 'value'): array {
     $field_values = [];

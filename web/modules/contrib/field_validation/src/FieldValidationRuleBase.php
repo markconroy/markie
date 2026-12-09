@@ -5,9 +5,8 @@ namespace Drupal\field_validation;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Plugin\PluginBase;
 use Drupal\Core\Entity\ContentEntityInterface;
-use Drupal\Component\Plugin\Factory\DefaultFactory;
-use Drupal\field\Entity\FieldStorageConfig;
-use \Drupal\Core\Utility\Token;
+use Drupal\Core\Field\FieldTypePluginManagerInterface;
+use Drupal\Core\Utility\Token;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -49,7 +48,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    *
    * @var string
    */
-  protected $field_name = '';
+  protected $fieldName = '';
 
   /**
    * The column of the FieldValidationRule.
@@ -63,7 +62,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    *
    * @var string
    */
-  protected $error_message = '';
+  protected $errorMessage = '';
 
   /**
    * The user roles to which this rule is applicable.
@@ -91,7 +90,14 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    *
    * @var \Drupal\Core\Utility\Token
    */
-  protected $tokenService;  
+  protected $tokenService;
+
+  /**
+   * The field type plugin manager.
+   *
+   * @var \Drupal\Core\Field\FieldTypePluginManagerInterface
+   */
+  protected FieldTypePluginManagerInterface $fieldTypeManager;
 
   /**
    * {@inheritdoc}
@@ -100,20 +106,25 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
     parent::__construct($configuration, $plugin_id, $plugin_definition);
 
     $this->setConfiguration($configuration);
+    $this->logger = $logger;
     $this->tokenService = $token_service;
   }
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
-    return new static(
+    $instance = new static(
       $configuration,
       $plugin_id,
       $plugin_definition,
       $container->get('logger.factory')->get('field_validation'),
-	  $container->get('token')
+      $container->get('token'),
     );
+    $instance->fieldTypeManager = $container->get('plugin.manager.field.field_type');
+    return $instance;
   }
 
   /**
@@ -186,6 +197,9 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The plugin configuration.
    */
   public function getConfiguration() {
     return [
@@ -221,9 +235,9 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
     $this->uuid = $configuration['uuid'];
     $this->title = $configuration['title'];
     $this->weight = $configuration['weight'];
-    $this->field_name = $configuration['field_name'];
+    $this->fieldName = $configuration['field_name'];
     $this->column = $configuration['column'];
-    $this->error_message = $configuration['error_message'];
+    $this->errorMessage = $configuration['error_message'];
     $this->roles = $configuration['roles'];
     $this->condition = $configuration['condition'];
     return $this;
@@ -231,6 +245,9 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The default plugin configuration.
    */
   public function defaultConfiguration() {
     return [];
@@ -238,6 +255,9 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The plugin dependencies, keyed by dependency type.
    */
   public function calculateDependencies() {
     return [];
@@ -250,7 +270,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    *   The field name of the field_validation_rule.
    */
   public function getFieldName() {
-    return $this->field_name;
+    return $this->fieldName;
   }
 
   /**
@@ -262,7 +282,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    * @return $this
    */
   public function setFieldName($field_name) {
-    $this->field_name = $field_name;
+    $this->fieldName = $field_name;
     return $this;
   }
 
@@ -296,7 +316,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    *   The error message of the field_validation_rule.
    */
   public function getErrorMessage() {
-    return $this->error_message;
+    return $this->errorMessage;
   }
 
   /**
@@ -308,7 +328,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    * @return $this
    */
   public function setErrorMessage($error_message) {
-    $this->error_message = $error_message;
+    $this->errorMessage = $error_message;
     return $this;
   }
 
@@ -319,7 +339,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
    *   The error message to display.
    */
   public function getReplacedErrorMessage(array $params) {
-    $error_message = $this->error_message;
+    $error_message = $this->errorMessage;
 
     $data = $this->getTokenData($params);
     if (empty($data)) {
@@ -379,10 +399,9 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
       return TRUE;
     }
     $value = $condition['value'] ?? "";
-	
 
-	$entity_type = $entity->getEntityTypeId();
-    //Some entity not use entity_type_id as token type, we need change it.
+    $entity_type = $entity->getEntityTypeId();
+    // Some entity not use entity_type_id as token type, we need change it.
     switch ($entity_type) {
       case 'taxonomy_term':
         $entity_type = str_replace('taxonomy_', '', $entity_type);
@@ -390,67 +409,48 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
     }
     $token_data = [$entity_type => $entity];
     $value = $this->tokenService->replace($value, $token_data);
-    // \Drupal::messenger()->addMessage("field_name:" .var_export($field_name,true));
-    //$entity_type_id = $entity->getEntityType()->id();
     $field_definition = $entity->getFieldDefinition($field_name);
     if ($field_definition === NULL) {
       // The condition references a field this entity doesn't have - e.g.
       // the field was deleted after the rule was saved, or the rule set
       // config was hand-edited/imported with a typo. Fail closed (skip
       // the rule) instead of fataling on a real form submission.
-      \Drupal::logger('field_validation')->warning('Field validation rule condition references non-existent field %field on entity type %entity_type; skipping the condition.', [
+      $this->logger->warning('Field validation rule condition references non-existent field %field on entity type %entity_type; skipping the condition.', [
         '%field' => $field_name,
         '%entity_type' => $entity->getEntityTypeId(),
       ]);
       return FALSE;
     }
-    $field_type = $field_definition->getType();
-    $field_type_manager =  \Drupal::service('plugin.manager.field.field_type');
-    $plugin_definition = $field_type_manager->getDefinition($field_type, FALSE);
-    //Get main property, default value.
-    $main_property = "value";
-    if (!empty($plugin_definition['class'])) {
-      $plugin_class = DefaultFactory::getPluginClass($field_type, $plugin_definition);
-      $main_property = $plugin_class::mainPropertyName();
-    } 
+    $main_property = $field_definition->getFieldStorageDefinition()->getMainPropertyName() ?? 'value';
 
     $field_value = $entity->{$field_name}->{$main_property} ?? NULL;
-    // \Drupal::messenger()->addMessage("field_value:" .var_export($field_value,true));
-
-    //Type convert, do we need this code?
-    // if (is_int($field_value)) {
-    //  $value = (int) $value;
-    // }elseif (is_float($field_value)) {
-    //  $value = (float) $value;
-    // }
-    //  \Drupal::messenger()->addMessage("value:" .var_export($value,true));
-    switch ($operator){
+    switch ($operator) {
       case 'equals':
-          return $field_value == $value;
-          break;  
+        return $field_value == $value;
+
       case 'not_equals':
-          return $field_value != $value;
-          break;
+        return $field_value != $value;
+
       case 'greater_than':
-          return $field_value > $value;
-          break;  
+        return $field_value > $value;
+
       case 'less_than':
-          return $field_value < $value;
-          break;
+        return $field_value < $value;
+
       case 'greater_or_equal':
-          return $field_value >= $value;
-          break;  
+        return $field_value >= $value;
+
       case 'less_or_equal':
-          return $field_value <= $value;
-          break;
+        return $field_value <= $value;
+
       case 'empty':
-          return empty($field_value);
-          break;
+        return empty($field_value);
+
       case 'not_empty':
-          return !empty($field_value);
-          break;		  
+        return !empty($field_value);
+
     }
-	  
+
     return FALSE;
   }
 
@@ -466,19 +466,17 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
 
     // Get entity_type, do we need human name?
     $entity = $items->getEntity();
-	$entity_type = $entity->getEntityTypeId();
+    $entity_type = $entity->getEntityTypeId();
     // $entity_type = $entity->getEntityType()->label();
-
     // Get bundle, do we need human name?
-	$bundle = $entity->bundle();
+    $bundle = $entity->bundle();
     // $entity_type_id = $entity->getEntityTypeId();
     // $bundle_id = $entity->bundle();
     // $bundle_info = \Drupal::service('entity_type.bundle.info')->getBundleInfo($entity_type_id);
     // $bundle = $bundle_info[$bundle_id]['label'];
-
-    // Get field name
+    // Get field name.
     $field_name = $items->getFieldDefinition()->getLabel();
-	$value = $params['value'] ?? "";
+    $value = $params['value'] ?? "";
 
     $current_field = [
       'entity_type' => $entity_type,
@@ -487,7 +485,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
       'value' => $value,
     ];
 
-    //Some entity not use entity_type_id as token type, we need change it.
+    // Some entity not use entity_type_id as token type, we need change it.
     switch ($entity_type) {
       case 'taxonomy_term':
         $entity_type = str_replace('taxonomy_', '', $entity_type);
@@ -497,7 +495,7 @@ abstract class FieldValidationRuleBase extends PluginBase implements FieldValida
     $ret = [
       'current_field' => $current_field,
       $entity_type => $entity,
-    ];	
+    ];
 
     return $ret;
   }

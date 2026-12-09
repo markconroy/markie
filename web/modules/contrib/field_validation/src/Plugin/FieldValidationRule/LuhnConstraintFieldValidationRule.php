@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for LuhnConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "luhn_constraint_rule",
- *   label = @Translation("Luhn constraint"),
- *   description = @Translation("Luhn constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'luhn_constraint_rule',
+  label: new TranslatableMarkup('Luhn constraint'),
+  description: new TranslatableMarkup('Luhn constraint.'),
+)]
 class LuhnConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "Luhn";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'message' => NULL,
     ] + parent::defaultConfiguration();
@@ -43,10 +43,10 @@ class LuhnConstraintFieldValidationRule extends ConstraintFieldValidationRuleBas
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'Invalid card number.';
 
     $form['message'] = [

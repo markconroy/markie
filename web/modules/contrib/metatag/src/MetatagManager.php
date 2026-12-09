@@ -15,6 +15,7 @@ use Drupal\Core\Path\PathMatcherInterface;
 use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\metatag\Entity\MetatagDefaults;
 use Drupal\views\ViewEntityInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -111,14 +112,14 @@ class MetatagManager implements MetatagManagerInterface {
    *
    * @var array|null
    */
-  protected $sortedGroupsCache = NULL;
+  protected $sortedGroupsCache = [];
 
   /**
    * Cache for sorted tags.
    *
    * @var array|null
    */
-  protected $sortedTagsCache = NULL;
+  protected $sortedTagsCache = [];
 
   /**
    * Constructor for MetatagManager.
@@ -258,12 +259,28 @@ class MetatagManager implements MetatagManagerInterface {
   }
 
   /**
+   * Renders a definition label in the given interface language.
+   *
+   * A fresh object is used because a shared TranslatableMarkup caches its
+   * first translation, which may have been made in another language.
+   */
+  protected function renderLabel(mixed $label, string $langcode): string {
+    if ($label instanceof TranslatableMarkup) {
+      $options = ['langcode' => $langcode] + $label->getOptions();
+      // phpcs:ignore Drupal.Semantics.FunctionT.NotLiteralString
+      $label = new TranslatableMarkup($label->getUntranslatedString(), $label->getArguments(), $options);
+    }
+    return (string) $label;
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function sortedGroups(): array {
     // Return cached result if available.
-    if ($this->sortedGroupsCache !== NULL) {
-      return $this->sortedGroupsCache;
+    $langcode = $this->languageManager->getCurrentLanguage()->getId();
+    if (isset($this->sortedGroupsCache[$langcode])) {
+      return $this->sortedGroupsCache[$langcode];
     }
 
     $metatag_groups = $this->groupDefinitions();
@@ -272,8 +289,8 @@ class MetatagManager implements MetatagManagerInterface {
     $groups = [];
     foreach ($metatag_groups as $group_name => $group_info) {
       $groups[$group_name] = $group_info;
-      $groups[$group_name]['label'] = $group_info['label']->render();
-      $groups[$group_name]['description'] = $group_info['description'] ?? '';
+      $groups[$group_name]['label'] = $this->renderLabel($group_info['label'], $langcode);
+      $groups[$group_name]['description'] = isset($group_info['description']) ? $this->renderLabel($group_info['description'], $langcode) : '';
     }
 
     // Sort the tag groups.
@@ -283,7 +300,7 @@ class MetatagManager implements MetatagManagerInterface {
     ]);
 
     // Cache the sorted groups.
-    $this->sortedGroupsCache = $groups;
+    $this->sortedGroupsCache[$langcode] = $groups;
 
     return $groups;
   }
@@ -293,8 +310,9 @@ class MetatagManager implements MetatagManagerInterface {
    */
   public function sortedTags(): array {
     // Return cached result if available.
-    if ($this->sortedTagsCache !== NULL) {
-      return $this->sortedTagsCache;
+    $langcode = $this->languageManager->getCurrentLanguage()->getId();
+    if (isset($this->sortedTagsCache[$langcode])) {
+      return $this->sortedTagsCache[$langcode];
     }
 
     $metatag_tags = $this->tagDefinitions();
@@ -303,7 +321,7 @@ class MetatagManager implements MetatagManagerInterface {
     $tags = [];
     foreach ($metatag_tags as $tag_name => $tag_info) {
       $tags[$tag_info['group']][$tag_name] = $tag_info;
-      $tags[$tag_info['group']][$tag_name]['label'] = $tag_info['label']->render();
+      $tags[$tag_info['group']][$tag_name]['label'] = $this->renderLabel($tag_info['label'], $langcode);
     }
 
     // Sort the tags based on the group.
@@ -332,7 +350,7 @@ class MetatagManager implements MetatagManagerInterface {
     }
 
     // Cache the sorted tags.
-    $this->sortedTagsCache = $sorted_tags;
+    $this->sortedTagsCache[$langcode] = $sorted_tags;
 
     return $sorted_tags;
   }

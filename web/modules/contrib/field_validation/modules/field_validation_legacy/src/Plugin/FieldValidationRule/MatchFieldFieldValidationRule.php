@@ -2,25 +2,44 @@
 
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * MatchFieldFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "match_field_field_validation_rule",
- *   label = @Translation("Match against a field"),
- *   description = @Translation("Validate that user-entered data matches against a field, for example must match user's realname.")
- * )
+ * Validates that user-entered data matches the value of another field.
  */
+#[FieldValidationRule(
+  id: 'match_field_field_validation_rule',
+  label: new TranslatableMarkup('Match against a field'),
+  description: new TranslatableMarkup("Validate that user-entered data matches against a field, for example must match user's realname."),
+)]
 class MatchFieldFieldValidationRule extends ConfigurableFieldValidationRuleBase {
+
+  /**
+   * The entity type manager.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->entityTypeManager = $container->get('entity_type.manager');
+    return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +47,7 @@ class MatchFieldFieldValidationRule extends ConfigurableFieldValidationRuleBase 
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +56,7 @@ class MatchFieldFieldValidationRule extends ConfigurableFieldValidationRuleBase 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'entity_type' => "",
       'bundle' => "",
@@ -50,7 +69,7 @@ class MatchFieldFieldValidationRule extends ConfigurableFieldValidationRuleBase 
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['entity_type'] = [
       '#title' => $this->t('Entity type'),
       '#description' => $this->t('Machine name. Entity type of the field that to be matched against.'),
@@ -106,7 +125,7 @@ class MatchFieldFieldValidationRule extends ConfigurableFieldValidationRuleBase 
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function validate($params) {
     $value = $params['value'] ?? '';
@@ -131,11 +150,11 @@ class MatchFieldFieldValidationRule extends ConfigurableFieldValidationRuleBase 
     $count = 0;
     $flag = TRUE;
 
-    $query = \Drupal::entityQuery($entity_type);
+    $query = $this->entityTypeManager->getStorage($entity_type)->getQuery();
     $query->addTag('field_validation');
     $query->accessCheck(FALSE);
     // Add bundle condition.
-    $entity_type_plugin = \Drupal::entityTypeManager()->getDefinition($entity_type, FALSE);
+    $entity_type_plugin = $this->entityTypeManager->getDefinition($entity_type, FALSE);
     $bundle_key = $entity_type_plugin->getKey('bundle');
     if (!empty($bundle_key)) {
       $query->condition($bundle_key, $bundle);

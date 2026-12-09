@@ -2,34 +2,34 @@
 
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
-use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides functionality for EqualValuesFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "equal_values_field_validation_rule",
- *   label = @Translation("Equal values on multiple fields"),
- *   description = @Translation("Verifies that all specified fields contain equal values.")
- * )
  */
+#[FieldValidationRule(
+  id: 'equal_values_field_validation_rule',
+  label: new TranslatableMarkup('Equal values on multiple fields'),
+  description: new TranslatableMarkup('Verifies that all specified fields contain equal values.'),
+)]
 class EqualValuesFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
-    $summary += parent::getSummary();
+  public function getSummary(): array {
+    $summary = parent::getSummary();
 
     return $summary;
   }
@@ -37,7 +37,7 @@ class EqualValuesFieldValidationRule extends ConfigurableFieldValidationRuleBase
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'data' => '',
     ];
@@ -46,7 +46,7 @@ class EqualValuesFieldValidationRule extends ConfigurableFieldValidationRuleBase
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['data'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Group name'),

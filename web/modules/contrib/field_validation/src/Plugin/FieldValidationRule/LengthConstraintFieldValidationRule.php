@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for EmailFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "length_constraint_rule",
- *   label = @Translation("Length constraint"),
- *   description = @Translation("Length constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'length_constraint_rule',
+  label: new TranslatableMarkup('Length constraint'),
+  description: new TranslatableMarkup('Length constraint.'),
+)]
 class LengthConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "Length";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'min' => NULL,
       'max' => NULL,
@@ -47,14 +47,14 @@ class LengthConstraintFieldValidationRule extends ConstraintFieldValidationRuleB
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $maxMessage = 'This value is too long. It should have %limit character or less.|This value is too long. It should have %limit characters or less.';
     $minMessage = 'This value is too short. It should have %limit character or more.|This value is too short. It should have %limit characters or more.';
     $exactMessage = 'This value should have exactly %limit character.|This value should have exactly %limit characters.';
-	  
+
     $form['min'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Min'),
@@ -77,7 +77,7 @@ class LengthConstraintFieldValidationRule extends ConstraintFieldValidationRuleB
       '#type' => 'textfield',
       '#title' => $this->t('Min Message'),
       '#default_value' => $this->configuration['minMessage'] ?? $minMessage,
-      '#maxlength' => 255,	  
+      '#maxlength' => 255,
     ];
     $form['exactMessage'] = [
       '#type' => 'textfield',

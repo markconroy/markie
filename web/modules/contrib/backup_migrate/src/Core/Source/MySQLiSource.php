@@ -10,6 +10,7 @@ use Drupal\backup_migrate\Core\Plugin\PluginCallerInterface;
 use Drupal\backup_migrate\Drupal\File\DrupalTempFileAdapter;
 use Drupal\backup_migrate\Core\File\TempFileManager;
 use Drupal\Core\File\FileSystemInterface;
+use Pdo\Mysql;
 
 /**
  * Provides the MySQLi source class.
@@ -167,16 +168,42 @@ class MySQLiSource extends DatabaseSource implements PluginCallerInterface {
 
       $pdo_config = $this->confGet('pdo');
 
+      // PHP 8.4 introduced dedicated PDO driver subclasses (Pdo\Mysql), and
+      // PHP 8.5 deprecates the driver-specific PDO::MYSQL_ATTR_* constants in
+      // favour of their Pdo\Mysql::ATTR_* equivalents. Both sets share the same
+      // values, so resolve them once here in a way that works on PHP 8.3
+      // (Drupal's current minimum) as well as on PHP 8.4+.
+      // @todo Remove this version check once the minimum PHP version is 8.4.
+      if (PHP_VERSION_ID >= 80400) {
+        $attr_ssl_key = Mysql::ATTR_SSL_KEY;
+        $attr_ssl_cert = Mysql::ATTR_SSL_CERT;
+        $attr_ssl_ca = Mysql::ATTR_SSL_CA;
+        $attr_ssl_capath = Mysql::ATTR_SSL_CAPATH;
+        $attr_ssl_cipher = Mysql::ATTR_SSL_CIPHER;
+        // ATTR_SSL_VERIFY_SERVER_CERT resolves at runtime on PHP 8.4+ but is
+        // absent from some PHPStan stub sets; ignore the false positive.
+        // @phpstan-ignore classConstant.notFound
+        $attr_ssl_verify = Mysql::ATTR_SSL_VERIFY_SERVER_CERT;
+      }
+      else {
+        $attr_ssl_key = \PDO::MYSQL_ATTR_SSL_KEY;
+        $attr_ssl_cert = \PDO::MYSQL_ATTR_SSL_CERT;
+        $attr_ssl_ca = \PDO::MYSQL_ATTR_SSL_CA;
+        $attr_ssl_capath = \PDO::MYSQL_ATTR_SSL_CAPATH;
+        $attr_ssl_cipher = \PDO::MYSQL_ATTR_SSL_CIPHER;
+        $attr_ssl_verify = \PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT;
+      }
+
       $ssl_config = [
-        'key' => (!empty($pdo_config[\PDO::MYSQL_ATTR_SSL_KEY])) ? $pdo_config[\PDO::MYSQL_ATTR_SSL_KEY] : NULL,
-        'cert' => (!empty($pdo_config[\PDO::MYSQL_ATTR_SSL_CERT])) ? $pdo_config[\PDO::MYSQL_ATTR_SSL_CERT] : NULL,
-        'ca' => (!empty($pdo_config[\PDO::MYSQL_ATTR_SSL_CA])) ? $pdo_config[\PDO::MYSQL_ATTR_SSL_CA] : NULL,
-        'capath' => (!empty($pdo_config[\PDO::MYSQL_ATTR_SSL_CAPATH])) ? $pdo_config[\PDO::MYSQL_ATTR_SSL_CAPATH] : NULL,
-        'cypher' => (!empty($pdo_config[\PDO::MYSQL_ATTR_SSL_CIPHER])) ? $pdo_config[\PDO::MYSQL_ATTR_SSL_CIPHER] : NULL,
+        'key' => (!empty($pdo_config[$attr_ssl_key])) ? $pdo_config[$attr_ssl_key] : NULL,
+        'cert' => (!empty($pdo_config[$attr_ssl_cert])) ? $pdo_config[$attr_ssl_cert] : NULL,
+        'ca' => (!empty($pdo_config[$attr_ssl_ca])) ? $pdo_config[$attr_ssl_ca] : NULL,
+        'capath' => (!empty($pdo_config[$attr_ssl_capath])) ? $pdo_config[$attr_ssl_capath] : NULL,
+        'cypher' => (!empty($pdo_config[$attr_ssl_cipher])) ? $pdo_config[$attr_ssl_cipher] : NULL,
       ];
 
       if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
-        $ssl_config['verify_server_cert'] = (isset($pdo_config[\PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT])) ? $pdo_config[\PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] : TRUE;
+        $ssl_config['verify_server_cert'] = (isset($pdo_config[$attr_ssl_verify])) ? $pdo_config[$attr_ssl_verify] : TRUE;
       }
       else {
         $ssl_config['verify_server_cert'] = TRUE;

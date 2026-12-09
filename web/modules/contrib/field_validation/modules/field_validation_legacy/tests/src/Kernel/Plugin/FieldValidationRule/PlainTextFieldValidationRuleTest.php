@@ -2,13 +2,18 @@
 
 namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * Tests PlainTextFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class PlainTextFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -47,7 +52,7 @@ class PlainTextFieldValidationRuleTest extends FieldValidationRuleBase {
     parent::setUp();
     $this->setupTestArticle(self::FIELD_NAME);
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'plain_text_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -62,7 +67,7 @@ class PlainTextFieldValidationRuleTest extends FieldValidationRuleBase {
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => '',

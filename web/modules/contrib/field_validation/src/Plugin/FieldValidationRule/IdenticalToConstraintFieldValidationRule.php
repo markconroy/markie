@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for IdenticalToConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "identical_to_constraint_rule",
- *   label = @Translation("IdenticalTo constraint"),
- *   description = @Translation("IdenticalTo constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'identical_to_constraint_rule',
+  label: new TranslatableMarkup('IdenticalTo constraint'),
+  description: new TranslatableMarkup('IdenticalTo constraint.'),
+)]
 class IdenticalToConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
-    return "IdenticalTo";
+  public function getConstraintName(): string {
+    return "FieldValidationIdenticalTo";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'value' => NULL,
       'message' => NULL,
@@ -44,10 +44,10 @@ class IdenticalToConstraintFieldValidationRule extends ConstraintFieldValidation
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This value should be identical to %compared_value_type %compared_value.';
 
     $form['value'] = [

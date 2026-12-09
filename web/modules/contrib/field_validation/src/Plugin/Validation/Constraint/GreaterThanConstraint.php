@@ -2,37 +2,32 @@
 
 namespace Drupal\field_validation\Plugin\Validation\Constraint;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Validation\Attribute\Constraint;
+use Drupal\field_validation\ComparisonConstraintTrait;
 use Symfony\Component\Validator\Constraints\GreaterThan;
-use Symfony\Component\Validator\Constraints\GreaterThanValidator;
 
 /**
  * GreaterThan constraint.
- *
- * @Constraint(
- *   id = "GreaterThan",
- *   label = @Translation("GreaterThan", context = "Validation"),
- * )
  */
+#[Constraint(
+  id: 'GreaterThan',
+  label: new TranslatableMarkup('GreaterThan', options: ['context' => 'Validation']),
+)]
 class GreaterThanConstraint extends GreaterThan {
 
+  use ComparisonConstraintTrait;
+
   /**
-   * Constructs a new constraint instance.
-   *
-   * @param mixed $options
-   *   Options or value to compare against.
+   * The default violation message.
    */
-  public function __construct($options = NULL) {
-    parent::__construct($options);
-    if (!is_array($options) || !isset($options['message'])) {
-      $this->message = 'This value should be greater than %compared_value.';
-    }
-  }
+  const DEFAULT_MESSAGE = 'This value should be greater than %compared_value.';
 
   /**
    * {@inheritdoc}
    */
   public function validatedBy(): string {
-    return GreaterThanValidator::class;
+    return GreaterThanConstraintValidator::class;
   }
 
 }

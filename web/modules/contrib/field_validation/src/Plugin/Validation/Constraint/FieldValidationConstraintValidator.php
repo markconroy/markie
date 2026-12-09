@@ -2,23 +2,79 @@
 
 namespace Drupal\field_validation\Plugin\Validation\Constraint;
 
+use Drupal\Component\Plugin\PluginManagerInterface;
+use Drupal\Core\DependencyInjection\ClassResolverInterface;
+use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Validation\ConstraintValidatorFactory;
+use Drupal\field_validation\ConstraintFieldValidationRuleBase;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
-use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\Core\Validation\ConstraintValidatorFactory;
-use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Symfony\Component\Validator\ConstraintValidatorInterface;
 
 /**
  * Validates the FieldValidation constraint.
  */
-class FieldValidationConstraintValidator extends ConstraintValidator {
+class FieldValidationConstraintValidator extends ConstraintValidator implements ContainerInjectionInterface {
+
+  /**
+   * The constraint validator factory.
+   */
+  protected ConstraintValidatorFactory $constraintValidatorFactory;
+
+  /**
+   * Constructs a FieldValidationConstraintValidator.
+   *
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   * @param \Drupal\Core\Session\AccountInterface $currentUser
+   *   The current user.
+   * @param \Drupal\Component\Plugin\PluginManagerInterface $fieldValidationRuleManager
+   *   The field validation rule plugin manager.
+   * @param \Drupal\Component\Plugin\PluginManagerInterface $constraintManager
+   *   The validation constraint plugin manager.
+   * @param \Drupal\Core\DependencyInjection\ClassResolverInterface $classResolver
+   *   The class resolver.
+   * @param \Psr\Log\LoggerInterface $logger
+   *   The field_validation logger channel.
+   */
+  public function __construct(
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected AccountInterface $currentUser,
+    protected PluginManagerInterface $fieldValidationRuleManager,
+    protected PluginManagerInterface $constraintManager,
+    ClassResolverInterface $classResolver,
+    protected LoggerInterface $logger,
+  ) {
+    $this->constraintValidatorFactory = new ConstraintValidatorFactory($classResolver);
+  }
 
   /**
    * {@inheritdoc}
    */
-  public function validate($items, Constraint $constraint) {
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('entity_type.manager'),
+      $container->get('current_user'),
+      $container->get('plugin.manager.field_validation.field_validation_rule'),
+      $container->get('validation.constraint'),
+      $container->get('class_resolver'),
+      $container->get('logger.factory')->get('field_validation'),
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validate($items, Constraint $constraint): void {
+    assert($constraint instanceof FieldValidationConstraint);
+    $ruleset_storage = $this->entityTypeManager->getStorage('field_validation_rule_set');
     $ruleset_name = $constraint->ruleset_name;
-    $ruleset = \Drupal::entityTypeManager()->getStorage('field_validation_rule_set')->load($ruleset_name);
+    $ruleset = $ruleset_storage->load($ruleset_name);
     if (empty($ruleset)) {
       return;
     }
@@ -29,9 +85,7 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
 
     if ($bundle != $ruleset->getAttachedBundle()) {
       $ruleset_name = $entity->getEntityType()->id() . '_' . $bundle;
-      $ruleset = \Drupal::entityTypeManager()
-        ->getStorage('field_validation_rule_set')
-        ->load($ruleset_name);
+      $ruleset = $ruleset_storage->load($ruleset_name);
       if (empty($ruleset)) {
         return;
       }
@@ -45,7 +99,7 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
       if ($rule->getFieldName() == $field_name
       && (
         !($applicable_roles = $rule->getApplicableRoles())
-        || array_intersect($applicable_roles, \Drupal::currentUser()->getRoles()))
+        || array_intersect($applicable_roles, $this->currentUser->getRoles()))
       && (
         $rule->checkCondition($entity))
       ) {
@@ -74,11 +128,6 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
       }
     }
 
-    $field_validation_rule_manager = \Drupal::service('plugin.manager.field_validation.field_validation_rule');
-    $constraint_manager = \Drupal::service('validation.constraint');
-    $class_resolver = \Drupal::service('class_resolver');
-    $constraint_validator_factory = new ConstraintValidatorFactory($class_resolver);
-
     $params = [];
     $params['items'] = $items;
     $params['context'] = $this->context;
@@ -88,9 +137,8 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
       $constraint_name = $rule->getConstraintName();
       $constraint_options = $rule->getReplacedConstraintOptions($params);
 
-      $real_constraint = $constraint_manager->createInstance($constraint_name, $constraint_options);
-      $validator = $constraint_validator_factory->getInstance($real_constraint);
-      $validator->initialize($this->context);
+      $real_constraint = $this->constraintManager->createInstance($constraint_name, $constraint_options);
+      $validator = $this->constraintValidatorFactory->getInstance($real_constraint);
       $this->safeValidate($validator, $items, $real_constraint);
     }
 
@@ -106,7 +154,6 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
           // Add support property constraint.
           $is_constraint_rule = ($rule instanceof ConstraintFieldValidationRuleBase);
           $validate_mode = $rule->getConfiguration()['data']['validate_mode'] ?? "default";
-          // \Drupal::logger('field_validation')->notice("validate_mode:" . var_export($validate_mode,true));
           if ($is_constraint_rule && $validate_mode == "default") {
             $constraint_name = $rule->getConstraintName();
             $constraint_options = $rule->getReplacedConstraintOptions($params);
@@ -119,7 +166,7 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
             $config = [];
             $params['rule'] = $rule;
             $params['ruleset'] = $ruleset;
-            $plugin_validator = $field_validation_rule_manager->createInstance($rule->getPluginId(), $config);
+            $plugin_validator = $this->fieldValidationRuleManager->createInstance($rule->getPluginId(), $config);
             $plugin_validator->validate($params);
           }
         }
@@ -159,8 +206,6 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
         // Add support property constraint.
         $is_constraint_rule = ($rule instanceof ConstraintFieldValidationRuleBase);
         $validate_mode = $rule->getConfiguration()['data']['validate_mode'] ?? "default";
-        // \Drupal::logger('field_validation')->notice("is_constraint_rule:" . var_export($is_constraint_rule,true));
-        // \Drupal::logger('field_validation')->notice("validate_mode:" . var_export($validate_mode,true));
         if ($is_constraint_rule && $validate_mode == "default") {
           $constraint_name = $rule->getConstraintName();
           $constraint_options = $rule->getConstraintOptions();
@@ -174,7 +219,7 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
           $config = [];
           $params['rule'] = $rule;
           $params['ruleset'] = $ruleset;
-          $plugin_validator = $field_validation_rule_manager->createInstance($rule->getPluginId(), $config);
+          $plugin_validator = $this->fieldValidationRuleManager->createInstance($rule->getPluginId(), $config);
           $plugin_validator->validate($params);
         }
       }
@@ -192,9 +237,8 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
    *   The property value to validate; NULL for a missing value.
    */
   protected function validatePropertyValue(string $constraint_name, array $constraint_options, $value): void {
-    $constraint = \Drupal::service('validation.constraint')->createInstance($constraint_name, $constraint_options);
-    $validator = (new ConstraintValidatorFactory(\Drupal::service('class_resolver')))->getInstance($constraint);
-    $validator->initialize($this->context);
+    $constraint = $this->constraintManager->createInstance($constraint_name, $constraint_options);
+    $validator = $this->constraintValidatorFactory->getInstance($constraint);
     $this->safeValidate($validator, $value, $constraint);
   }
 
@@ -216,7 +260,7 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
    *
    * @see https://www.drupal.org/project/field_validation/issues/3390907
    */
-  protected function safeValidate($validator, $value, Constraint $constraint) {
+  protected function safeValidate(ConstraintValidatorInterface $validator, $value, Constraint $constraint): void {
     $warning = NULL;
     set_error_handler(function (int $errno, string $errstr) use (&$warning): bool {
       $warning = $errstr;
@@ -225,14 +269,14 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
     }, E_WARNING);
     $violations_before = count($this->context->getViolations());
     try {
-      $validator->validate($value, $constraint);
+      $this->runValidator($validator, $value, $constraint);
     }
     finally {
       restore_error_handler();
     }
 
     if ($warning !== NULL) {
-      \Drupal::logger('field_validation')->error('A field validation rule produced a PHP warning while validating a %constraint constraint: %warning', [
+      $this->logger->error('A field validation rule produced a PHP warning while validating a %constraint constraint: %warning', [
         '%constraint' => get_class($constraint),
         '%warning' => $warning,
       ]);
@@ -244,6 +288,30 @@ class FieldValidationConstraintValidator extends ConstraintValidator {
         $this->context->buildViolation('This value is not valid.')->addViolation();
       }
     }
+  }
+
+  /**
+   * Runs a constraint validator in the current execution context.
+   *
+   * Symfony 8.1 deprecated initialize() + validate() in favor of
+   * validateInContext(). Symfony 7 (Drupal 11) only has the former.
+   *
+   * @param \Symfony\Component\Validator\ConstraintValidatorInterface $validator
+   *   The constraint validator to run.
+   * @param mixed $value
+   *   The value (or item list) being validated.
+   * @param \Symfony\Component\Validator\Constraint $constraint
+   *   The constraint being checked.
+   */
+  protected function runValidator(ConstraintValidatorInterface $validator, mixed $value, Constraint $constraint): void {
+    if (method_exists($validator, 'validateInContext')) {
+      $validator->validateInContext($value, $constraint, $this->context);
+      return;
+    }
+    // @phpstan-ignore method.deprecated
+    $validator->initialize($this->context);
+    // @phpstan-ignore method.deprecated
+    $validator->validate($value, $constraint);
   }
 
 }

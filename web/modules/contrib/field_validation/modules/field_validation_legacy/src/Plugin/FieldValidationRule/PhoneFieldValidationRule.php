@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Phone Field Validation Rule.
- *
- * @FieldValidationRule(
- *   id = "phone_field_validation_rule",
- *   label = @Translation("Phone"),
- *   description = @Translation("Verifies that user-entered values are phone number.")
- * )
  */
+#[FieldValidationRule(
+  id: 'phone_field_validation_rule',
+  label: new TranslatableMarkup('Phone'),
+  description: new TranslatableMarkup('Verifies that user-entered values are phone number.'),
+)]
 class PhoneFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class PhoneFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class PhoneFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'country' => NULL,
     ];
@@ -46,8 +47,8 @@ class PhoneFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
-    $countries = $this->phone_countries();
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
+    $countries = $this->phoneCountries();
     $country_options = [];
     foreach ($countries as $country_code => $country) {
       $country_options[$country_code] = $country['name'] ?? '';

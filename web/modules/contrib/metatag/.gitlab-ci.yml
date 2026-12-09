@@ -33,7 +33,8 @@ variables:
   # 3458724: Added fediverse.
   # 3619489: Added lullabot.
   # 3633586: Added geen (Dutch).
-  _CSPELL_WORDS: "españa, große, größe, müller, niño, résumé, rêve, schöne, fediverse, lullabot, geen"
+  # 3629728: Added básicos, página, título (Spanish).
+  _CSPELL_WORDS: "españa, große, größe, müller, niño, résumé, rêve, schöne, fediverse, lullabot, geen, básicos, página, título"
 
   # Run tests against the previous and next core major releases, to help make
   # sure small changes don't break anything too quickly.

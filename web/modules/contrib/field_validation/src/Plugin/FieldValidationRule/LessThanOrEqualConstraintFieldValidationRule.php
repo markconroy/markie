@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for LessThanOrEqualConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "less_than_or_equal_constraint_rule",
- *   label = @Translation("LessThanOrEqual constraint"),
- *   description = @Translation("LessThanOrEqual constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'less_than_or_equal_constraint_rule',
+  label: new TranslatableMarkup('LessThanOrEqual constraint'),
+  description: new TranslatableMarkup('LessThanOrEqual constraint.'),
+)]
 class LessThanOrEqualConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "LessThanOrEqual";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'value' => NULL,
       'message' => NULL,
@@ -44,10 +44,10 @@ class LessThanOrEqualConstraintFieldValidationRule extends ConstraintFieldValida
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This value should be less than or equal to %compared_value.';
 
     $form['value'] = [

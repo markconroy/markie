@@ -5,6 +5,24 @@
  * Install, update and uninstall functions for the Field Validation module.
  */
 
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
+use Drupal\field_validation\Hook\FieldValidationRequirements;
+use Drupal\field_validation\RuleSetPluginChecker;
+
+/**
+ * Implements hook_requirements().
+ *
+ * Drupal 11.3 and later call FieldValidationRequirements::runtime() directly
+ * and skip this function.
+ */
+#[LegacyRequirementsHook]
+function field_validation_requirements($phase): array {
+  if ($phase !== 'runtime') {
+    return [];
+  }
+  return \Drupal::service(FieldValidationRequirements::class)->runtime();
+}
+
 /**
  * Renames validation rules config prefix from "fv" to "rule_set".
  */
@@ -14,4 +32,21 @@ function field_validation_update_8001() {
     $new_name = 'field_validation.rule_set.' . substr($old_name, 20);
     $config_factory->rename($old_name, $new_name);
   }
+}
+
+/**
+ * Enables Field Validation legacy for rule sets that use 8.x-1.x rules.
+ */
+function field_validation_update_10301(): string {
+  if (\Drupal::moduleHandler()->moduleExists('field_validation_legacy')) {
+    return (string) t('Field Validation legacy is already enabled.');
+  }
+  $rule_sets = RuleSetPluginChecker::findRuleSetsUsingLegacyPlugins(\Drupal::configFactory());
+  if (!$rule_sets) {
+    return (string) t('No rule set uses an 8.x-1.x rule, so Field Validation legacy was not enabled.');
+  }
+  \Drupal::service('module_installer')->install(['field_validation_legacy']);
+  return (string) t('Enabled Field Validation legacy, because these rule sets use 8.x-1.x rules: @rule_sets. Export your configuration, or the next configuration import uninstalls it again. Rebuild these rule sets with the new rules, then uninstall it.', [
+    '@rule_sets' => implode(', ', $rule_sets),
+  ]);
 }

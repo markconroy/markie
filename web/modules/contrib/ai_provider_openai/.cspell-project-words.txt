@@ -4,3 +4,6 @@ moderations
 ratelimit
 dall
 xhigh
+ollama
+mpga
+chatcmpl

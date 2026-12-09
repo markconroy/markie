@@ -3,38 +3,39 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Provides funcationality for CallbackConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "callback_constraint_rule",
- *   label = @Translation("Callback constraint"),
- *   description = @Translation("Callback constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'callback_constraint_rule',
+  label: new TranslatableMarkup('Callback constraint'),
+  description: new TranslatableMarkup('Callback constraint.'),
+)]
 class CallbackConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "Callback";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return FALSE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'value' => NULL,
     ] + parent::defaultConfiguration();
@@ -43,7 +44,7 @@ class CallbackConstraintFieldValidationRule extends ConstraintFieldValidationRul
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
     $form['value'] = [
@@ -55,6 +56,18 @@ class CallbackConstraintFieldValidationRule extends ConstraintFieldValidationRul
     ];
 
     return $form;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validateConfigurationForm(array &$form, FormStateInterface $form_state) {
+    parent::validateConfigurationForm($form, $form_state);
+
+    $value = (string) $form_state->getValue('value');
+    if ($value !== '' && !is_callable(explode('::', $value))) {
+      $form_state->setErrorByName('value', $this->t('%callback is not a callable static method.', ['%callback' => $value]));
+    }
   }
 
   /**
@@ -76,8 +89,28 @@ class CallbackConstraintFieldValidationRule extends ConstraintFieldValidationRul
     // $callback, not $value. Drupal's ConstraintFactory spreads this array
     // as named arguments, so a 'value' key here fatals with "Unknown named
     // parameter $value" instead of ever reaching the callback comparison.
-    $constraintOptions['callback'] = explode("::", $this->configuration['value']);
+    $callback = explode("::", (string) $this->configuration['value']);
+    if (!is_callable($callback)) {
+      // The callback class or method is gone, for example after a module was
+      // uninstalled. Fail validation instead of throwing an error.
+      $this->logger->error('The field validation callback %callback does not exist.', ['%callback' => $this->configuration['value']]);
+      $constraintOptions['callback'] = [static::class, 'missingCallback'];
+      return $constraintOptions;
+    }
+    $constraintOptions['callback'] = $callback;
     return $constraintOptions;
+  }
+
+  /**
+   * Adds a violation for a rule whose callback does not exist.
+   *
+   * @param mixed $value
+   *   The validated value.
+   * @param \Symfony\Component\Validator\Context\ExecutionContextInterface $context
+   *   The execution context.
+   */
+  public static function missingCallback(mixed $value, ExecutionContextInterface $context): void {
+    $context->addViolation('This value could not be validated.');
   }
 
   /**

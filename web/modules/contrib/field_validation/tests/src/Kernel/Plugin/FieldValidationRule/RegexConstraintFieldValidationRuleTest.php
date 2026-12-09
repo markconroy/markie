@@ -5,13 +5,17 @@ namespace Drupal\Tests\field_validation\Kernel\Plugin\FieldValidationRule;
 use Drupal\Core\Form\FormState;
 use Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule\FieldValidationRuleBase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests RegexConstraintFieldValidationRule.
  *
  * @package Drupal\Tests\field_validation\Kernel
+ *
+ * @group field_validation
  */
 #[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class RegexConstraintFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -50,7 +54,7 @@ class RegexConstraintFieldValidationRuleTest extends FieldValidationRuleBase {
     parent::setUp();
     $this->setupTestArticle(self::FIELD_NAME);
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'regex_constraint_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -68,7 +72,7 @@ class RegexConstraintFieldValidationRuleTest extends FieldValidationRuleBase {
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => '',

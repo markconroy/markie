@@ -21,7 +21,6 @@
     "docs": "https://www.drupal.org/docs/8/modules/metatag"
   },
   "require": {
-    "drupal/core": "^10.3 || ^11",
     "drupal/token": "^1.17"
   },
   "require-dev": {

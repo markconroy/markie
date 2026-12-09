@@ -2,37 +2,32 @@
 
 namespace Drupal\field_validation\Plugin\Validation\Constraint;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Validation\Attribute\Constraint;
+use Drupal\field_validation\ComparisonConstraintTrait;
 use Symfony\Component\Validator\Constraints\DivisibleBy;
-use Symfony\Component\Validator\Constraints\DivisibleByValidator;
 
 /**
  * DivisibleBy constraint.
- *
- * @Constraint(
- *   id = "DivisibleBy",
- *   label = @Translation("DivisibleBy", context = "Validation"),
- * )
  */
+#[Constraint(
+  id: 'DivisibleBy',
+  label: new TranslatableMarkup('DivisibleBy', options: ['context' => 'Validation']),
+)]
 class DivisibleByConstraint extends DivisibleBy {
 
+  use ComparisonConstraintTrait;
+
   /**
-   * Constructs a new constraint instance.
-   *
-   * @param mixed $options
-   *   Options or value to compare against.
+   * The default violation message.
    */
-  public function __construct($options = NULL) {
-    parent::__construct($options);
-    if (!is_array($options) || !isset($options['message'])) {
-      $this->message = 'This value should be a multiple of %compared_value.';
-    }
-  }
+  const DEFAULT_MESSAGE = 'This value should be a multiple of %compared_value.';
 
   /**
    * {@inheritdoc}
    */
   public function validatedBy(): string {
-    return DivisibleByValidator::class;
+    return DivisibleByConstraintValidator::class;
   }
 
 }

@@ -1,3 +1,12 @@
+Metatag 2.2.8, 2026-12-01
+-------------------------
+#3638127 by ptmkenny, DamienMcKenna: Remove core definition from composer.json
+  to allow Drupal Packagist to automatically define it from the info file.
+#3629728 by jmcerda, shubhamgoel, csakiistvan, DamienMcKenna: Group labels were
+  not translating correctly in the UI.
+#3641268 by berdir, primsi, DamienMcKenna: Load raw config in update v2.06.
+
+
 Metatag 2.2.7, 2026-11-11
 -------------------------
 #3636528 by DamienMcKenna: Recommend the Token Browser module.

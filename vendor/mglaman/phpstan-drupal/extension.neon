@@ -69,6 +69,9 @@ parameters:
 			symfonyYamlParseRule: true
 			entityOperationsCacheabilityRule: true
 			configGetUnknownKeyRule: false
+			formApiCallbackRule: false
+			lazyBuilderRule: false
+			phpDocSeeReferenceRule: false
 		entityMapping:
 			aggregator_feed:
 				class: Drupal\aggregator\Entity\Feed
@@ -318,6 +321,9 @@ parametersSchema:
 			symfonyYamlParseRule: boolean()
 			entityOperationsCacheabilityRule: boolean()
 			configGetUnknownKeyRule: boolean()
+			formApiCallbackRule: boolean()
+			lazyBuilderRule: boolean()
+			phpDocSeeReferenceRule: boolean()
 		])
 		entityMapping: arrayOf(anyOf(
 			structure([
@@ -339,7 +345,13 @@ services:
 	-
 		class: mglaman\PHPStanDrupal\Drupal\ConfigSchemaData
 	-
+		class: mglaman\PHPStanDrupal\Drupal\ContainerParameterMap
+	-
 		class: mglaman\PHPStanDrupal\Drupal\ServiceResultCacheValueExtension
+		tags:
+			- phpstan.resultCacheValueExtension
+	-
+		class: mglaman\PHPStanDrupal\Drupal\ContainerParameterResultCacheValueExtension
 		tags:
 			- phpstan.resultCacheValueExtension
 	-

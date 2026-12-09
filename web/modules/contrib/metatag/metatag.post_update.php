@@ -791,12 +791,14 @@ function metatag_post_update_v2_05_twitter_type_changes(&$sandbox) {
  */
 function metatag_post_update_v2_06_error_page_defaults() {
   $updated = [];
+  $storage = \Drupal::entityTypeManager()->getStorage('metatag_defaults');
 
   foreach (['403', '404'] as $id) {
-    $default = MetatagDefaults::load($id);
+    $default = $storage->loadOverrideFree($id);
     if (!$default) {
       continue;
     }
+    assert($default instanceof MetatagDefaults);
     $tags = $default->get('tags');
     $changed = FALSE;
     // Only change values that are still the previous defaults.

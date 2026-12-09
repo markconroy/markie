@@ -2,16 +2,19 @@
 
 namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule;
 
-use Drupal\field\Entity\FieldConfig;
-use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * Tests MatchFieldFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class MatchFieldFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -49,25 +52,25 @@ class MatchFieldFieldValidationRuleTest extends FieldValidationRuleBase {
   protected function setUp(): void {
     parent::setUp();
     $this->setupTestArticle(self::FIELD_NAME);
-	
+
     NodeType::create([
       'type' => 'person',
       'label' => 'Person',
     ])->save();
 
-    $person1 = $this->nodeStorage->create([
+    $person1 = $this->nodeStorage()->create([
       'type' => 'person',
       'title' => 'Name1',
     ]);
     $person1->save();
 
-    $person2 = $this->nodeStorage->create([
+    $person2 = $this->nodeStorage()->create([
       'type' => 'person',
       'title' => 'Name2',
     ]);
     $person2->save();
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'Matchfield_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -80,16 +83,16 @@ class MatchFieldFieldValidationRuleTest extends FieldValidationRuleBase {
       'field_name' => self::FIELD_NAME,
       'error_message' => 'Not matching against field value entered',
       'column' => 'value',
-       'data' => [
+      'data' => [
         'entity_type' => "node",
         'bundle' => "person",
         'field_name' => "title",
-       ]
+      ],
     ]);
 
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => 'field_name_value',
@@ -104,7 +107,6 @@ class MatchFieldFieldValidationRuleTest extends FieldValidationRuleBase {
   }
 
   /**
-   * 
    * Tests MatchFieldFieldValidationRule.
    */
   public function testMatchFieldRule() {
@@ -121,4 +123,5 @@ class MatchFieldFieldValidationRuleTest extends FieldValidationRuleBase {
       'Name1'
     );
   }
+
 }

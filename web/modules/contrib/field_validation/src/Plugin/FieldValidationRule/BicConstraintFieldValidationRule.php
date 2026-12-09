@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for BicConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "bic_constraint_rule",
- *   label = @Translation("Bic constraint"),
- *   description = @Translation("Bic constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'bic_constraint_rule',
+  label: new TranslatableMarkup('Bic constraint'),
+  description: new TranslatableMarkup('Bic constraint.'),
+)]
 class BicConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "Bic";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'message' => NULL,
     ] + parent::defaultConfiguration();
@@ -43,10 +43,10 @@ class BicConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This is not a valid Business Identifier Code (BIC).';
 
     $form['message'] = [

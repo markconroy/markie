@@ -2,15 +2,18 @@
 
 namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule;
 
-use Drupal\Core\Url;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests UrlFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class UrlFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -50,7 +53,7 @@ class UrlFieldValidationRuleTest extends FieldValidationRuleBase {
     $this->setupTestArticle(self::FIELD_NAME);
     $this->setUpCurrentUser(['uid' => 1]);
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'url_field_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -69,7 +72,7 @@ class UrlFieldValidationRuleTest extends FieldValidationRuleBase {
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test url',
       self::FIELD_NAME => '',

@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
- * IntegerFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "integer_field_validation_rule",
- *   label = @Translation("Integer"),
- *   description = @Translation("Integer values.")
- * )
+ * Validates that user-entered values are integers.
  */
+#[FieldValidationRule(
+  id: 'integer_field_validation_rule',
+  label: new TranslatableMarkup('Integer'),
+  description: new TranslatableMarkup('Integer values.'),
+)]
 class IntegerFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class IntegerFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,7 +38,7 @@ class IntegerFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'min' => NULL,
       'max' => NULL,
@@ -47,7 +48,7 @@ class IntegerFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form['min'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Minimum value'),
@@ -74,7 +75,7 @@ class IntegerFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function validate($params) {
     $value = $params['value'] ?? '';

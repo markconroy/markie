@@ -2,13 +2,18 @@
 
 namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * Tests SpecificValueFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class SpecificValueFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -23,11 +28,11 @@ class SpecificValueFieldValidationRuleTest extends FieldValidationRuleBase {
   ];
 
   /**
-   * Stores whitelisted words.
+   * Stores allowed words.
    *
    * @var array
    */
-  private $whitelisted = [
+  private $allowedWords = [
     'release',
     'drupal',
     'docs',
@@ -59,7 +64,7 @@ class SpecificValueFieldValidationRuleTest extends FieldValidationRuleBase {
     parent::setUp();
     $this->setupTestArticle(self::FIELD_NAME);
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'specific_value_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -72,12 +77,12 @@ class SpecificValueFieldValidationRuleTest extends FieldValidationRuleBase {
       'column' => 'value',
       'error_message' => 'Words should use specific value',
       'data' => [
-        'setting' => implode(',', $this->whitelisted),
+        'setting' => implode(',', $this->allowedWords),
       ],
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => $this->blocklisted[array_rand($this->blocklisted)],
@@ -111,13 +116,13 @@ class SpecificValueFieldValidationRuleTest extends FieldValidationRuleBase {
     $this->assertConstraintPass(
       $this->entity,
       self::FIELD_NAME,
-      $this->whitelisted[array_rand($this->whitelisted)]
+      $this->allowedWords[array_rand($this->allowedWords)]
     );
 
     $this->assertConstraintFail(
       $this->entity,
       self::FIELD_NAME,
-      implode(',', $this->whitelisted),
+      implode(',', $this->allowedWords),
       $this->ruleSet
     );
   }

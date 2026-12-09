@@ -20,21 +20,7 @@ abstract class FieldValidationRuleBase extends EntityKernelTestBase {
   /**
    * {@inheritDoc}
    */
-  protected static $modules = ['node', 'field_validation', 'path_alias'];
-
-  /**
-   * NodeStorage interface.
-   *
-   * @var \Drupal\node\NodeStorageInterface
-   */
-  protected $nodeStorage;
-
-  /**
-   * FieldValidationRuleSet storage.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
-   */
-  protected $ruleSetStorage;
+  protected static $modules = ['node', 'field_validation', 'field_validation_legacy', 'path_alias'];
 
   /**
    * {@inheritDoc}
@@ -42,10 +28,26 @@ abstract class FieldValidationRuleBase extends EntityKernelTestBase {
   protected function setUp(): void {
     parent::setUp();
     $this->installEntitySchema('path_alias');
-    $this->nodeStorage = $this->entityTypeManager->getStorage('node');
-    $this->ruleSetStorage = $this->entityTypeManager->getStorage(
-      'field_validation_rule_set'
-    );
+  }
+
+  /**
+   * Gets the node storage.
+   *
+   * @return \Drupal\node\NodeStorageInterface
+   *   The node storage.
+   */
+  protected function nodeStorage() {
+    return $this->entityTypeManager->getStorage('node');
+  }
+
+  /**
+   * Gets the field validation rule set storage.
+   *
+   * @return \Drupal\Core\Config\Entity\ConfigEntityStorageInterface
+   *   The rule set storage.
+   */
+  protected function ruleSetStorage() {
+    return $this->entityTypeManager->getStorage('field_validation_rule_set');
   }
 
   /**
@@ -75,7 +77,7 @@ abstract class FieldValidationRuleBase extends EntityKernelTestBase {
     string $ruleTitle,
     FieldValidationRuleSet $ruleSet,
     string $fieldName,
-    string $error = 'Something is wrong!'
+    string $error = 'Something is wrong!',
   ) {
     $fieldValidationRules = $ruleSet->getFieldValidationRules();
     foreach ($fieldValidationRules as $fieldValidationRule) {
@@ -111,7 +113,7 @@ abstract class FieldValidationRuleBase extends EntityKernelTestBase {
   protected function emptyAndMalformed(
     string $fieldName,
     EntityInterface $entity,
-    FieldValidationRuleSet $ruleSet
+    FieldValidationRuleSet $ruleSet,
   ) {
     $this->assertConstraintFail($entity, $fieldName, ' ', $ruleSet);
     $this->assertConstraintFail(
@@ -135,7 +137,7 @@ abstract class FieldValidationRuleBase extends EntityKernelTestBase {
   public function assertConstraintPass(
     EntityInterface $entity,
     string $fieldName,
-    $value
+    $value,
   ) {
     $entity->get($fieldName)->value = $value;
     $violations = $entity->validate();
@@ -159,7 +161,7 @@ abstract class FieldValidationRuleBase extends EntityKernelTestBase {
     EntityInterface $entity,
     string $fieldName,
     string $value,
-    FieldValidationRuleSet $ruleSet
+    FieldValidationRuleSet $ruleSet,
   ) {
     $entity->get($fieldName)->value = $value;
     $violations = $entity->validate();

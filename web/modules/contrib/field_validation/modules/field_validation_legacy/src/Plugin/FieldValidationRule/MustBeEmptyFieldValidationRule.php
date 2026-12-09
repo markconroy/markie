@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
- * MustBeEmptyFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "must_be_empty_field_validation_rule",
- *   label = @Translation("Must be empty"),
- *   description = @Translation("Verifies that a specified textfield remains empty - Recommended use case: used as an anti-spam measure by hiding the element with CSS.")
- * )
+ * Validates that a specified field remains empty.
  */
+#[FieldValidationRule(
+  id: 'must_be_empty_field_validation_rule',
+  label: new TranslatableMarkup('Must be empty'),
+  description: new TranslatableMarkup('Verifies that a specified textfield remains empty - Recommended use case: used as an anti-spam measure by hiding the element with CSS.'),
+)]
 class MustBeEmptyFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class MustBeEmptyFieldValidationRule extends ConfigurableFieldValidationRuleBase
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
     $summary = parent::getSummary();
 
     return $summary;
@@ -37,28 +38,20 @@ class MustBeEmptyFieldValidationRule extends ConfigurableFieldValidationRuleBase
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [];
   }
 
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
 
     return $form;
   }
 
   /**
    * {@inheritdoc}
-   */
-  public function submitConfigurationForm(array &$form, FormStateInterface $form_state) {
-    parent::submitConfigurationForm($form, $form_state);
-
-  }
-
-  /**
-   *
    */
   public function validate($params) {
     $value = $params['value'] ?? '';

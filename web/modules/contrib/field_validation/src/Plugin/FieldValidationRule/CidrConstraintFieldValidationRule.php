@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for CidrConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "cidr_constraint_rule",
- *   label = @Translation("Cidr constraint"),
- *   description = @Translation("Cidr constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'cidr_constraint_rule',
+  label: new TranslatableMarkup('Cidr constraint'),
+  description: new TranslatableMarkup('Cidr constraint.'),
+)]
 class CidrConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "Cidr";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'version' => NULL,
       'message' => NULL,
@@ -45,10 +45,10 @@ class CidrConstraintFieldValidationRule extends ConstraintFieldValidationRuleBas
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This value is not a valid CIDR notation.';
     $netmaskRangeViolationMessage = 'The value of the netmask should be between %min and %max.';
 
@@ -77,7 +77,6 @@ class CidrConstraintFieldValidationRule extends ConstraintFieldValidationRuleBas
       '#maxlength' => 255,
     ];
 
-
     return $form;
   }
 
@@ -89,7 +88,7 @@ class CidrConstraintFieldValidationRule extends ConstraintFieldValidationRuleBas
 
     $this->configuration['version'] = $form_state->getValue('version');
     $this->configuration['message'] = $form_state->getValue('message');
-    $this->configuration['netmaskRangeViolationMessage'] = $form_state->getValue('netmaskRangeViolationMessage');	
+    $this->configuration['netmaskRangeViolationMessage'] = $form_state->getValue('netmaskRangeViolationMessage');
   }
 
 }

@@ -5,6 +5,7 @@ namespace Drupal\Tests\field_validation\Kernel\Plugin\FieldValidationRule;
 use Drupal\Core\Form\FormState;
 use Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule\FieldValidationRuleBase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\TestWith;
 
 /**
@@ -21,12 +22,19 @@ use PHPUnit\Framework\Attributes\TestWith;
  * See https://www.drupal.org/project/field_validation/issues/3616699.
  *
  * @package Drupal\Tests\field_validation\Kernel
+ *
+ * @group field_validation
  */
 #[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class MinMaxRequiredValidationTest extends FieldValidationRuleBase {
 
   /**
    * Only Min set raises no form error.
+   *
+   * @testWith ["length_constraint_rule"]
+   *           ["range_constraint_rule"]
+   *           ["count_constraint_rule"]
    */
   #[TestWith(['length_constraint_rule'])]
   #[TestWith(['range_constraint_rule'])]
@@ -44,6 +52,10 @@ class MinMaxRequiredValidationTest extends FieldValidationRuleBase {
 
   /**
    * Only Max set raises no form error.
+   *
+   * @testWith ["length_constraint_rule"]
+   *           ["range_constraint_rule"]
+   *           ["count_constraint_rule"]
    */
   #[TestWith(['length_constraint_rule'])]
   #[TestWith(['range_constraint_rule'])]
@@ -61,6 +73,10 @@ class MinMaxRequiredValidationTest extends FieldValidationRuleBase {
 
   /**
    * Neither Min nor Max set raises a clean form error.
+   *
+   * @testWith ["length_constraint_rule"]
+   *           ["range_constraint_rule"]
+   *           ["count_constraint_rule"]
    */
   #[TestWith(['length_constraint_rule'])]
   #[TestWith(['range_constraint_rule'])]
@@ -78,6 +94,10 @@ class MinMaxRequiredValidationTest extends FieldValidationRuleBase {
 
   /**
    * Both Min and Max set raises no form error.
+   *
+   * @testWith ["length_constraint_rule"]
+   *           ["range_constraint_rule"]
+   *           ["count_constraint_rule"]
    */
   #[TestWith(['length_constraint_rule'])]
   #[TestWith(['range_constraint_rule'])]

@@ -55,29 +55,54 @@ Go to Home >> Administration >> Structure >> Field Validation.
 Click on "Add field validation rule set" button. Select the entity type and
 bundle of the field which you want to apply the validation.
 
+Things to know when you set up rules:
+
+* Rules only show errors on a form for fields that are on that form
+  display. A rule on a hidden field does not stop the form from saving.
+* On a field with a fixed number of values (for example 3), a NotBlank rule
+  requires every value to be filled in, not just the first one.
+* The Length rule counts the stored value. For formatted text that includes
+  the HTML markup, so `<p>abc</p>` is 10 characters, not 3.
+* The default messages do not name the field. Set a custom message when a
+  form has several rules.
+
 
 # UPGRADING FROM 8.x-1.x
 ------------------------
 
 3.x rebuilt every validation rule on top of Symfony's Constraint API and
-gave each one a new plugin ID. None of the original 8.x-1.x rule plugins
-exist in this module anymore under their old IDs, so after a plain upgrade
-any rule set (`field_validation.rule_set.*` config) containing rules
-exported under 8.x-1.1 breaks with a PluginNotFoundException — the plugin
-ID each rule points at no longer resolves, taking down the rule set admin
-pages and validation of the entities the rule set is attached to.
+gave each one a new plugin ID. The original 8.x-1.x rule plugins now live in
+the **Field Validation legacy** submodule (`field_validation_legacy`), under
+their original plugin IDs. Rule set config (`field_validation.rule_set.*`)
+is unchanged between 8.x-1.1 and 3.x.
 
-To keep existing 8.x-1.1 rule configuration working, enable the
-**Field Validation legacy** submodule (`field_validation_legacy`). It ships
-the original 8.x-1.x rule plugins unchanged, under their original plugin
-IDs, so rule sets exported before the upgrade keep validating exactly as
-they did on 8.x-1.1. No config changes are required — rule set entities
-(`field_validation_rule_set`) are unchanged between 8.x-1.1 and 3.x.
+Upgrade like this:
+
+1. Update Drupal core first if Composer refuses to install 3.x because of a
+   core security advisory.
+2. `composer require drupal/field_validation:^3.0`
+3. `drush updatedb`. Since 3.0.2 the update enables `field_validation_legacy`
+   when a rule set uses an 8.x-1.x rule, so those rules keep validating
+   exactly as before.
+4. If you manage configuration in code, export it (`drush config:export`)
+   and commit it. Otherwise the next configuration import uninstalls
+   `field_validation_legacy` again.
+
+On 3.0.0 and 3.0.1 that update does not exist: enable
+`field_validation_legacy` yourself before or right after the code update.
+Without it, every page of the site returns an error until it is enabled.
+
+Since 3.0.2, a rule set that uses a rule plugin which does not exist is
+skipped instead of breaking the site. Its fields are not validated, the
+problem is logged, and the status report lists the rule set.
 
 `field_validation_legacy` is a frozen copy of the 8.x-1.1 code, kept only
 for this transition. It receives no new features and no fixes beyond what's
-needed to keep it running on supported Drupal core versions. Once existing
-rule sets have been rebuilt on the Constraint-API rules, disable it.
+needed to keep it running on supported Drupal core versions. Rebuild your
+rule sets with the Constraint-API rules, then uninstall it. Since 3.0.2,
+uninstalling it removes only the 8.x-1.x rules from each rule set; the
+other rules stay. On older versions it deletes every rule set that still
+contains an 8.x-1.x rule.
 
 For any *new* rules, use the Constraint-API-based rules shipped in the main
 `field_validation` module instead — they are the actively maintained set

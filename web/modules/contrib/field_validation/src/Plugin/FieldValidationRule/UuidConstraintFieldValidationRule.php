@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for UuidConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "uuid_constraint_rule",
- *   label = @Translation("Uuid constraint"),
- *   description = @Translation("Uuid constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'uuid_constraint_rule',
+  label: new TranslatableMarkup('Uuid constraint'),
+  description: new TranslatableMarkup('Uuid constraint.'),
+)]
 class UuidConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "Uuid";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'message' => NULL,
     ] + parent::defaultConfiguration();
@@ -43,10 +43,10 @@ class UuidConstraintFieldValidationRule extends ConstraintFieldValidationRuleBas
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This is not a valid UUID.';
 
     $form['message'] = [

@@ -3,38 +3,38 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
-use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Provides funcationality for IsTrueConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "false_constraint_rule",
- *   label = @Translation("IsFalse constraint"),
- *   description = @Translation("IsFalse constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'false_constraint_rule',
+  label: new TranslatableMarkup('IsFalse constraint'),
+  description: new TranslatableMarkup('IsFalse constraint.'),
+)]
 class IsFalseConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function getConstraintName(): string{
+  public function getConstraintName(): string {
     return "False";
   }
 
   /**
    * {@inheritdoc}
    */
-  public function isPropertyConstraint(): bool{
+  public function isPropertyConstraint(): bool {
     return TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'message' => NULL,
     ] + parent::defaultConfiguration();
@@ -43,10 +43,10 @@ class IsFalseConstraintFieldValidationRule extends ConstraintFieldValidationRule
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
-    //copied from core.
+    // Copied from core.
     $message = 'This value should be false.';
 
     $form['message'] = [

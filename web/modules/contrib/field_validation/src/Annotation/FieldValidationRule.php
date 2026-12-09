@@ -34,9 +34,9 @@ class FieldValidationRule extends Plugin {
   /**
    * The human-readable name of the field validation rule.
    *
-   * @ingroup plugin_translatable
-   *
    * @var \Drupal\Core\Annotation\Translation
+   *
+   * @ingroup plugin_translatable
    */
   public $label;
 
@@ -45,9 +45,9 @@ class FieldValidationRule extends Plugin {
    *
    * This will be shown when adding or configuring this field validation rule.
    *
-   * @ingroup plugin_translatable
-   *
    * @var \Drupal\Core\Annotation\Translation
+   *
+   * @ingroup plugin_translatable
    */
   public $description = '';
 

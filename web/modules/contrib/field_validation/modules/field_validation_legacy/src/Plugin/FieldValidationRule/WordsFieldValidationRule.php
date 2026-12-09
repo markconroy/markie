@@ -3,24 +3,25 @@
 namespace Drupal\field_validation_legacy\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConfigurableFieldValidationRuleBase;
 use Drupal\field_validation\FieldValidationRuleSetInterface;
 
 /**
  * Words Field Validation Rule.
- *
- * @FieldValidationRule(
- *   id = "words_field_validation_rule",
- *   label = @Translation("Number of words"),
- *   description = @Translation("Verifies the number of words of user-entered values, with the option to specify minimum and maximum number of words.")
- * )
  */
+#[FieldValidationRule(
+  id: 'words_field_validation_rule',
+  label: new TranslatableMarkup('Number of words'),
+  description: new TranslatableMarkup('Verifies the number of words of user-entered values, with the option to specify minimum and maximum number of words.'),
+)]
 class WordsFieldValidationRule extends ConfigurableFieldValidationRuleBase {
 
   /**
    * {@inheritdoc}
    */
-  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set) {
+  public function addFieldValidationRule(FieldValidationRuleSetInterface $field_validation_rule_set): bool {
 
     return TRUE;
   }
@@ -28,7 +29,7 @@ class WordsFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function getSummary() {
+  public function getSummary(): array {
 
     $summary = parent::getSummary();
 
@@ -38,7 +39,7 @@ class WordsFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'min' => NULL,
       'max' => NULL,
@@ -48,7 +49,7 @@ class WordsFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
 
     $form['min'] = [
       '#type' => 'textfield',
@@ -78,7 +79,7 @@ class WordsFieldValidationRule extends ConfigurableFieldValidationRuleBase {
   }
 
   /**
-   *
+   * {@inheritdoc}
    */
   public function validate($params) {
     $value = $params['value'] ?? '';

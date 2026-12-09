@@ -165,6 +165,17 @@ class OpenAiConfigForm extends ConfigFormBase {
         foreach ($setup_data['default_models'] as $op_type => $model_id) {
           $this->aiProviderManager->defaultIfNone($op_type, static::PROVIDER_ID, $model_id);
         }
+        // Say which operation types are left without a default, because the
+        // key cannot use any of the models that would be set.
+        $defaults = $this->configFactory()->get('ai.settings')->get('default_providers') ?? [];
+        foreach ($setup_data['unavailable_default_models'] ?? [] as $op_type => $models) {
+          if (empty($defaults[$op_type])) {
+            $this->messenger()->addWarning($this->t('No default model was set for %operation_type, because the API key cannot use any of these models: %models. You can choose another model in the AI default settings.', [
+              '%operation_type' => $op_type,
+              '%models' => implode(', ', $models),
+            ]));
+          }
+        }
       }
     }
   }

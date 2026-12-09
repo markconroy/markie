@@ -3,17 +3,18 @@
 namespace Drupal\field_validation\Plugin\FieldValidationRule;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_validation\Attribute\FieldValidationRule;
 use Drupal\field_validation\ConstraintFieldValidationRuleBase;
 
 /**
  * Provides functionality for RegexConstraintFieldValidationRule.
- *
- * @FieldValidationRule(
- *   id = "regex_constraint_rule",
- *   label = @Translation("Regex constraint"),
- *   description = @Translation("Regex constraint.")
- * )
  */
+#[FieldValidationRule(
+  id: 'regex_constraint_rule',
+  label: new TranslatableMarkup('Regex constraint'),
+  description: new TranslatableMarkup('Regex constraint.'),
+)]
 class RegexConstraintFieldValidationRule extends ConstraintFieldValidationRuleBase {
 
   /**
@@ -33,7 +34,7 @@ class RegexConstraintFieldValidationRule extends ConstraintFieldValidationRuleBa
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'pattern' => NULL,
       'message' => NULL,
@@ -44,7 +45,7 @@ class RegexConstraintFieldValidationRule extends ConstraintFieldValidationRuleBa
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildConfigurationForm($form, $form_state);
 
     // Copied from core.

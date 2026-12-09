@@ -240,13 +240,24 @@ abstract class MetaNameBase extends PluginBase implements ContainerFactoryPlugin
   }
 
   /**
+   * Copies markup so it is translated in the language active at render time.
+   */
+  private static function freshMarkup(TranslatableMarkup|string|null $value): TranslatableMarkup|string|null {
+    if ($value instanceof TranslatableMarkup) {
+      // phpcs:ignore Drupal.Semantics.FunctionT.NotLiteralString
+      return new TranslatableMarkup($value->getUntranslatedString(), $value->getArguments(), $value->getOptions());
+    }
+    return $value;
+  }
+
+  /**
    * This meta tag's label.
    *
    * @return \Drupal\Core\StringTranslation\TranslatableMarkup|string
    *   The label.
    */
   public function label(): TranslatableMarkup|string {
-    return $this->label;
+    return self::freshMarkup($this->label);
   }
 
   /**
@@ -256,7 +267,7 @@ abstract class MetaNameBase extends PluginBase implements ContainerFactoryPlugin
    *   This meta tag's description.
    */
   public function description(): TranslatableMarkup|string|null {
-    return $this->description;
+    return self::freshMarkup($this->description);
   }
 
   /**

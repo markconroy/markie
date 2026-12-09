@@ -15,7 +15,7 @@ class AdminFunctionalityTest extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['backup_migrate', 'test_page_test'];
+  protected static $modules = ['backup_migrate', 'backup_migrate_test', 'test_page_test'];
 
   /**
    * {@inheritdoc}

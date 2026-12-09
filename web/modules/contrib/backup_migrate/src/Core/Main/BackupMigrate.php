@@ -34,7 +34,7 @@ class BackupMigrate implements BackupMigrateInterface {
   /**
    * Stores the value.
    *
-   * @var \Drupal\backup_migrate\Core\Service\ServiceManagerTheservicelocatorforthisobject The services
+   * @var \Drupal\backup_migrate\Core\Service\ServiceManager The services
    */
   protected $services;
 

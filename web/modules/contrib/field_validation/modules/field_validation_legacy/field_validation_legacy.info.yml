@@ -2,11 +2,11 @@ name: Field Validation legacy
 type: module
 description: 'Provides original field validation rules.'
 package: Fields
-core_version_requirement: ^9 || ^10 || ^11
+core_version_requirement: ^10.3 || ^11 || ^12
 dependencies:
   - field_validation:field_validation
 
-# Information added by Drupal.org packaging script on 2026-10-01
-version: '3.0.0'
+# Information added by Drupal.org packaging script on 2026-12-08
+version: '3.0.2'
 project: 'field_validation'
-datestamp: 1790848978
+datestamp: 1796719696

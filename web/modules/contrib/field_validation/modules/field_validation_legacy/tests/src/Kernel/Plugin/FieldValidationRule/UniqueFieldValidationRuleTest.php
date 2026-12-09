@@ -4,14 +4,18 @@ namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule
 
 use Drupal\field\Entity\FieldConfig;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests UniqueFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class UniqueFieldValidationRuleTest extends FieldValidationRuleBase {
 
   /**
@@ -77,7 +81,7 @@ class UniqueFieldValidationRuleTest extends FieldValidationRuleBase {
       'bundle' => 'page',
     ])->save();
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'unique_field_test',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -96,14 +100,14 @@ class UniqueFieldValidationRuleTest extends FieldValidationRuleBase {
     $this->ruleSet->save();
 
     // Test entity which test is trying to update.
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => '',
     ]);
 
     // Comparison entity for bundle scope.
-    $this->entitySameBundle = $this->nodeStorage->create([
+    $this->entitySameBundle = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'unique 2',
       self::FIELD_NAME => '1337',
@@ -111,7 +115,7 @@ class UniqueFieldValidationRuleTest extends FieldValidationRuleBase {
     $this->entitySameBundle->save();
 
     // Comparison entity for entity scope.
-    $this->entityOtherBundle = $this->nodeStorage->create([
+    $this->entityOtherBundle = $this->nodeStorage()->create([
       'type' => 'page',
       'title' => 'unique 2',
       self::FIELD_NAME => '1337',

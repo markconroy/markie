@@ -2,67 +2,46 @@
 
 /**
  * @file
- * Field validation.
+ * Hook implementations for Drupal versions before 11.1.
+ *
+ * The hooks are implemented in the classes in src/Hook. Drupal 11.1 and later
+ * call those classes directly and skip these #[LegacyHook] functions.
  */
 
 use Drupal\Core\Entity\EntityTypeInterface;
-use Drupal\field_validation\ConstraintFieldValidationRuleBase;
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\Core\Render\BubbleableMetadata;
+use Drupal\field_validation\Hook\FieldValidationHooks;
+use Drupal\field_validation\Hook\FieldValidationTokenHooks;
 
 /**
  * Implements hook_entity_bundle_field_info_alter().
  */
-function field_validation_entity_bundle_field_info_alter(&$fields, EntityTypeInterface $entity_type, $bundle) {
-
-  $ruleset_name = $entity_type->id() . '_' . $bundle;
-  $ruleset = \Drupal::entityTypeManager()->getStorage('field_validation_rule_set')->load($ruleset_name);
-
-  if ($ruleset) {
-
-    $rules = $ruleset->getFieldValidationRules();
-    foreach ($rules as $field_validation_rule) {
-      $field_name = $field_validation_rule->getFieldName();
-      if (isset($fields[$field_name])) {
-        $is_constraint_rule = ($field_validation_rule instanceof ConstraintFieldValidationRuleBase);
-        $validate_mode = $field_validation_rule->getConfiguration()['data']['validate_mode'] ?? "default";
-        // \Drupal::logger('field_validation')->notice("is_constraint_rule:" . var_export($is_constraint_rule,true));
-        // \Drupal::logger('field_validation')->notice("validate_mode:" . var_export($validate_mode,true));		
-        if ($is_constraint_rule && $validate_mode == "direct") {
-          $constraint_name = $field_validation_rule->getConstraintName();
-          $constraint_options = $field_validation_rule->getConstraintOptions();
-          if ($field_validation_rule->isPropertyConstraint()) {
-            $property = $field_validation_rule->getColumn() ?? "value";
-            $fields[$field_name]->addPropertyConstraints($property, [$constraint_name => $constraint_options]);
-          } else {
-            $fields[$field_name]->addConstraint($constraint_name, $constraint_options);
-		  }
-           
-        } else {
-          $fields[$field_name]->addConstraint('FieldValidationConstraint', [
-            'ruleset_name' => $ruleset_name,
-            'rule_uuid' => '',
-          ]);
-        }
-      }
-    }
-  }
-
+#[LegacyHook]
+function field_validation_entity_bundle_field_info_alter(array &$fields, EntityTypeInterface $entity_type, $bundle): void {
+  \Drupal::service(FieldValidationHooks::class)->entityBundleFieldInfoAlter($fields, $entity_type, (string) $bundle);
 }
 
 /**
  * Implements hook_entity_base_field_info_alter().
  */
-function field_validation_entity_base_field_info_alter(&$fields, EntityTypeInterface $entity_type) {
-  $rulesets = \Drupal::entityTypeManager()->getStorage('field_validation_rule_set')->loadByProperties(['entity_type' => $entity_type->id()]);
-  foreach ($rulesets as $ruleset_name => $ruleset) {
-    $rules = $ruleset->getFieldValidationRules();
-    foreach ($rules as $field_validation_rule) {
-      $field_name = $field_validation_rule->getFieldName();
-      if (isset($fields[$field_name])) {
-        $fields[$field_name]->addConstraint('FieldValidationConstraint', [
-          'ruleset_name' => $ruleset_name,
-          'rule_uuid' => '',
-        ]);
-      }
-    }
-  }
+#[LegacyHook]
+function field_validation_entity_base_field_info_alter(array &$fields, EntityTypeInterface $entity_type): void {
+  \Drupal::service(FieldValidationHooks::class)->entityBaseFieldInfoAlter($fields, $entity_type);
+}
+
+/**
+ * Implements hook_token_info().
+ */
+#[LegacyHook]
+function field_validation_token_info(): array {
+  return \Drupal::service(FieldValidationTokenHooks::class)->tokenInfo();
+}
+
+/**
+ * Implements hook_tokens().
+ */
+#[LegacyHook]
+function field_validation_tokens($type, $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata): array {
+  return \Drupal::service(FieldValidationTokenHooks::class)->tokens((string) $type, $tokens, $data, $options, $bubbleable_metadata);
 }

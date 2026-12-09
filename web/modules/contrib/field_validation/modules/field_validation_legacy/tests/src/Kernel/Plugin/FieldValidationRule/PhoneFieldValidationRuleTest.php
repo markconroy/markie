@@ -2,13 +2,19 @@
 
 namespace Drupal\Tests\field_validation_legacy\Kernel\Plugin\FieldValidationRule;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * Tests PhoneFieldValidationRule.
  *
- * @group field_validation
- *
  * @package Drupal\Tests\field_validation_legacy\Kernel
+ *
+ * @group field_validation
  */
+#[Group('field_validation')]
+#[RunTestsInSeparateProcesses]
 class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
   /**
    * Stores mock ruleset.
@@ -46,7 +52,7 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
     parent::setUp();
     $this->setupTestArticle(self::FIELD_NAME);
 
-    $this->ruleSet = $this->ruleSetStorage->create([
+    $this->ruleSet = $this->ruleSetStorage()->create([
       'name' => 'phone',
       'entity_type' => 'node',
       'bundle' => 'article',
@@ -64,7 +70,7 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
     ]);
     $this->ruleSet->save();
 
-    $this->entity = $this->nodeStorage->create([
+    $this->entity = $this->nodeStorage()->create([
       'type' => 'article',
       'title' => 'test',
       self::FIELD_NAME => '123 123 invalid',
@@ -85,11 +91,11 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $value
    *   Value to test.
    *
-   * @dataProvider phoneNumbersProviderValid
-   *   Data provider with valid phone numbers.
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider phoneNumbersProviderValid
    */
+  #[DataProvider('phoneNumbersProviderValid')]
   public function testPhoneFieldValid(string $country, string $value) {
     $data = [
       'country' => $country,
@@ -112,11 +118,11 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $value
    *   Value to test.
    *
-   * @dataProvider phoneNumbersProviderInvalid
-   *    Data provider with invalid phone numbers.
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider phoneNumbersProviderInvalid
    */
+  #[DataProvider('phoneNumbersProviderInvalid')]
   public function testPhoneFieldInvalid(string $country, string $value) {
     $data = [
       'country' => $country,
@@ -142,11 +148,11 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
    * @param string $country
    *   Country to test.
    *
-   * @dataProvider phoneNumbersProviderMalformed
-   *    Data provider for malformed inputs.
-   *
    * @throws \Drupal\Core\Entity\EntityStorageException
+   *
+   * @dataProvider phoneNumbersProviderMalformed
    */
+  #[DataProvider('phoneNumbersProviderMalformed')]
   public function testPhoneFieldMalformed(string $country) {
     $this->ruleSet = $this->updateSettings(
       ['country' => $country],
@@ -165,7 +171,7 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
   /**
    * Data provider for valid phone numbers.
    */
-  public function phoneNumbersProviderValid() {
+  public static function phoneNumbersProviderValid() {
     return [
       'Fr-1' => ['fr', '+33495035197'],
       'Fr-2' => ['fr', '0751934400'],
@@ -233,7 +239,7 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
    * @return array
    *   Returns dataset.
    */
-  public function phoneNumbersProviderInvalid() {
+  public static function phoneNumbersProviderInvalid() {
     return [
       'Fr-1' => ['fr', '+33495035197a'],
       'Be-1' => ['be', '069346426a'],
@@ -267,7 +273,7 @@ class PhoneFieldValidationRuleTest extends FieldValidationRuleBase {
    * @return array
    *   Returns dataset.
    */
-  public function phoneNumbersProviderMalformed() {
+  public static function phoneNumbersProviderMalformed() {
     return [
       ['fr'],
       ['be'],
