@@ -1,16 +1,16 @@
-uuid: fd79dcd4-ae79-4f5a-a68f-6a803ee33765
+uuid: 0a512f37-7226-4ed4-841a-ce9f396c1ecc
 langcode: en
 status: true
 dependencies:
   module:
     - help
   theme:
-    - olivero
+    - default_admin
 _core:
-  default_config_hash: VfPFqqxfkomud5CO8DUijw85QIl9GIxh_nIxLOYESxg
-id: olivero_help
-theme: olivero
-region: content_above
+  default_config_hash: WMumqujKj0N-VVFZK_ombqoMNCvTo1l0xzsbXBV6sjE
+id: default_admin_help
+theme: default_admin
+region: help
 weight: 0
 provider: null
 plugin: help_block

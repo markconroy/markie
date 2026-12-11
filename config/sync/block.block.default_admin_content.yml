@@ -1,15 +1,15 @@
-uuid: 74aa599b-96c4-4ce8-ae2a-15a3b0212d12
+uuid: 7ce63248-1c89-4957-be75-d33651518d14
 langcode: en
 status: true
 dependencies:
   module:
     - system
   theme:
-    - olivero
+    - default_admin
 _core:
-  default_config_hash: erQSEZF2XUjNmgTl0uNRBzmg18ZGXwUcw2FhApoeuHk
-id: olivero_content
-theme: olivero
+  default_config_hash: A0bSgTfhz7M_3ljjCoyrdKWwh-8s_9VsLVJzb4fzE3c
+id: default_admin_content
+theme: default_admin
 region: content
 weight: 0
 provider: null

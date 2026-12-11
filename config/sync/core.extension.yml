@@ -71,8 +71,7 @@ module:
   views: 10
   standard: 1000
 theme:
-  claro: 0
-  olivero: 0
   stable9: 0
   markconroy: 0
+  default_admin: 0
 profile: standard
