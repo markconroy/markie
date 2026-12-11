@@ -4,6 +4,7 @@ status: true
 dependencies:
   config:
     - core.entity_view_mode.node.full
+    - core.entity_view_mode.node.rss
     - node.type.article
     - taxonomy.vocabulary.tags
   content:

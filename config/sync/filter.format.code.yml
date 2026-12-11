@@ -1,9 +1,7 @@
 uuid: d02dd3b2-cefe-4a45-8f10-2463372285f5
 langcode: en
 status: true
-dependencies:
-  module:
-    - media
+dependencies: {  }
 name: Code
 format: code
 weight: 0
@@ -17,12 +15,3 @@ filters:
       allowed_html: '<code type> <codeblock type>'
       filter_html_help: false
       filter_html_nofollow: false
-  media_embed:
-    id: media_embed
-    provider: media
-    status: false
-    weight: 100
-    settings:
-      default_view_mode: default
-      allowed_view_modes: {  }
-      allowed_media_types: {  }

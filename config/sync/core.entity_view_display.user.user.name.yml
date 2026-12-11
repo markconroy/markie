@@ -24,5 +24,6 @@ content:
     weight: 0
     region: content
 hidden:
+  created: true
   member_for: true
   user_picture: true

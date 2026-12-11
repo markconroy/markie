@@ -64,7 +64,7 @@ class FilesystemLoader extends TwigFilesystemLoader {
   /**
    * {@inheritdoc}
    */
-  public function addPath(string $path, string $namespace = self::MAIN_NAMESPACE/*, bool $check = TRUE */): void {
+  public function addPath(string $path, string $namespace = self::MAIN_NAMESPACE, bool $check = TRUE): void {
     // Invalidate the cache.
     $this->cache = [];
     $this->paths[$namespace][] = rtrim($path, '/\\');

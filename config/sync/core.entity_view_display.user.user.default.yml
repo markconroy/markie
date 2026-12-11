@@ -15,6 +15,7 @@ bundle: user
 mode: default
 content: {  }
 hidden:
+  created: true
   field_name: true
   member_for: true
   user_picture: true

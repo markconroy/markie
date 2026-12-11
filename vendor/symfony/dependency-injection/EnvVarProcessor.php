@@ -14,6 +14,7 @@ namespace Symfony\Component\DependencyInjection;
 use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\DependencyInjection\Exception\ParameterCircularReferenceException;
 use Symfony\Component\DependencyInjection\Exception\RuntimeException;
+use Symfony\Component\Dotenv\Dotenv;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -169,10 +170,13 @@ class EnvVarProcessor implements EnvVarProcessorInterface, ResetInterface
             $prefix = 'string';
         }
 
+        // web servers pass request headers as HTTP_* vars, which some SAPIs also expose in $_ENV and getenv()
+        $isHttpName = str_starts_with($name, 'HTTP_');
+
         if (false !== $i || 'string' !== $prefix) {
             $env = $getEnv($name);
-        } elseif ('' === ($env = $_ENV[$name] ?? (str_starts_with($name, 'HTTP_') ? null : ($_SERVER[$name] ?? null)))
-            || (false !== $env && false === $env ??= getenv($name) ?? false) // null is a possible value because of thread safety issues
+        } elseif ('' === ($env = $isHttpName ? (self::isLoadedByDotenv($name) ? $_ENV[$name] ?? null : null) : ($_ENV[$name] ?? $_SERVER[$name] ?? null))
+            || (false !== $env && false === $env ??= getenv($name, $isHttpName) ?? false) // null is a possible value because of thread safety issues
         ) {
             foreach ($this->loadedVars as $i => $vars) {
                 if (false === $env = $vars[$name] ?? $env) {
@@ -392,5 +396,13 @@ class EnvVarProcessor implements EnvVarProcessorInterface, ResetInterface
         if ($this->container instanceof Container) {
             $this->container->resetEnvCache();
         }
+    }
+
+    private static function isLoadedByDotenv(string $name): bool
+    {
+        // SYMFONY_DOTENV_VARS can come from the env of the process, so trust it only for the vars that Dotenv checked in this process
+        // older versions of Dotenv don't have getCheckedVars()
+        return class_exists(Dotenv::class, false) && (!method_exists(Dotenv::class, 'getCheckedVars') || \in_array($name, Dotenv::getCheckedVars(), true))
+            && \in_array($name, explode(',', $_SERVER['SYMFONY_DOTENV_VARS'] ?? $_ENV['SYMFONY_DOTENV_VARS'] ?? ''), true);
     }
 }
