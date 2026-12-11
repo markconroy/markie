@@ -1,7 +1,0 @@
-# @todo remove these aliases as well as overrides in BlockContentRouteProvider and BlockContentTypeRouteProvider when
-# https://www.drupal.org/project/drupal/issues/3506653 is done.
-# @see https://www.drupal.org/project/drupal/issues/3534380
-entity.block_content_type.add_form:
-  alias: block_content.type_add
-entity.block_content.add_page:
-  alias: block_content.add_page
