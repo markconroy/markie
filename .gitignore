@@ -4,6 +4,14 @@
 /web/sites/*/settings.local.php
 /web/sites/default/settings.local.php
 
+# Ignore Drupal items brought in by Composer
+/web/core/
+/web/modules/contrib/
+/web/themes/contrib/
+/web/profiles/contrib/
+/web/libraries/
+vendor/
+
 # Ignore Drupal's file directory
 /web/sites/*/files/
 /private/
@@ -15,12 +23,19 @@
 web/sites/default/development.services.yml
 web/sites/default/services.yml
 
-# Ignore Docksal
-.docksal/
-
 # databases
 *.sql
 *.sql.gz
+*.mysql
+*.mysql.gz
 
 .env
 deploy.sh
+
+tests/backstopjs/local/bitmaps_reference/
+tests/backstopjs/local/bitmaps_test/
+tests/backstopjs/local/html_report/
+tests/backstopjs/local/ci_report/
+
+.idea/
+.DS_Store
